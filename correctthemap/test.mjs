@@ -51,7 +51,8 @@ test("les postes publiés sont des ambassades ouvertes et des consulats, sans do
   const postes = await readPostes(new URL("./", import.meta.url));
   assert.ok(postes.length > 200);
   for (const poste of postes) {
-    assert.deepEqual(Object.keys(poste).sort(), ["coordinates", "country", "name", "type"]);
+    assert.deepEqual(Object.keys(poste).sort(), ["coordinates", "country", "link", "name", "type"]);
+    assert.match(poste.link, /^https?:\/\/[^\s]+$/, poste.name);
     assert.ok(["ambassade", "consulat", "ambassade+consulat"].includes(poste.type));
     const [lon, lat] = poste.coordinates;
     assert.ok(Math.abs(lon) <= 180 && Math.abs(lat) <= 90, poste.name);
@@ -60,4 +61,13 @@ test("les postes publiés sont des ambassades ouvertes et des consulats, sans do
   const names = postes.map(p => p.name);
   for (const name of ["Kaboul", "Damas", "Sanaa", "Niamey", "Strasbourg"]) assert.ok(!names.includes(name), name);
   assert.ok(names.includes("Washington") || names.includes("Pékin"));
+  // Sites internet tirés de reseau_mae.xlsx ; le lien générique de l'annuaire seulement en dernier recours
+  const { GENERIC_LINK } = await import("./scripts/reseau.mjs");
+  assert.ok(postes.filter(p => p.link === GENERIC_LINK).length < 10);
+  // Chaque réponse du jeu est une épingle de la carte
+  const app = await readFile(new URL("./src/app.js", import.meta.url), "utf8");
+  const answers = [...app.matchAll(/answer: "([^"]+)"/g)].map(m => m[1]);
+  assert.ok(answers.length >= 2);
+  for (const answer of answers) assert.ok(names.includes(answer), answer);
+  assert.match(postes.find(p => p.name === "Dublin").link, /ambafrance/);
 });

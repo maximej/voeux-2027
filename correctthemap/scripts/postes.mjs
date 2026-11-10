@@ -1,6 +1,8 @@
 // Convertit dataSource/POSTES_MEAE_2026-10.csv en un JSON public minimal : nom de la ville,
-// pays, coordonnées et type de poste. Les autres colonnes du fichier source ne sont pas publiées.
+// pays, coordonnées, type de poste et site internet du poste (tiré de reseau_mae.xlsx).
+// Les autres colonnes des fichiers source ne sont pas publiées.
 import { readFile } from "node:fs/promises";
+import { linkFor, readReseau } from "./reseau.mjs";
 
 export const POSTES_SOURCE = "dataSource/POSTES_MEAE_2026-10.csv";
 
@@ -46,5 +48,9 @@ export function parsePostes(text) {
 }
 
 export async function readPostes(root) {
-  return parsePostes(await readFile(new URL(POSTES_SOURCE, root), "utf8"));
+  const [postes, reseau] = await Promise.all([
+    readFile(new URL(POSTES_SOURCE, root), "utf8").then(parsePostes),
+    readReseau(root)
+  ]);
+  return postes.map(poste => ({ ...poste, link: linkFor(poste, reseau) }));
 }

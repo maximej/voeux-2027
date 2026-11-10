@@ -11,6 +11,9 @@ const value = document.querySelector("#morphValue");
 const wrapButton = document.querySelector("#wrap");
 const postesButton = document.querySelector("#postes");
 const legend = document.querySelector("#legend");
+const explainButton = document.querySelector("#explain");
+const explainPop = document.querySelector("#explainPop");
+const wonBanner = document.querySelector("#won");
 const label = document.querySelector("#posteLabel");
 const header = document.querySelector(".greeting");
 const controls = document.querySelector(".controls");
@@ -29,6 +32,15 @@ const STARS = celestialStars(420);
 const skyCanvas = document.querySelector("#sky");
 const skyContext = skyCanvas.getContext("2d");
 let starSprite = [];
+
+// Jeu : une question tirée au hasard ; la bonne épingle fait gagner, les autres ne font rien de plus
+const QUESTIONS = [
+  { question: "Où est l'ambassade du Soudan ?", answer: "Khartoum" },
+  { question: "Où est l'ambassade la plus éloignée de Paris ?", answer: "Wellington" }
+];
+const quiz = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
+const SPIN = .006;                        // rotation du globe gagné (degrés par ms)
+let won = false;
 
 // Épingles des postes (ambassades et consulats), dessinées en pixels écran quelle que soit l'échelle
 const PIN = {
@@ -58,6 +70,8 @@ let pinsFrame;
 let selected = null;                     // poste dont le nom est affiché (un seul à la fois)
 const pinHits = { flat: [], globe: [] }; // épingles dessinées à la dernière image, pour le clic
 let tapStart;
+// Carte déjà dessinée dans chaque tampon : on ne la recalcule que si la vue change (pas pour les épingles)
+const drawn = { flat: "", globe: "" };
 let band = null;                         // bande libre entre le cartouche (et la légende) et les commandes
 
 function resize() {
@@ -70,6 +84,7 @@ function resize() {
   };
   canvas.width = Math.round(rect.width * ratio);
   canvas.height = Math.round(rect.height * ratio);
+  drawn.flat = drawn.globe = "";
   flatBuffer.width = canvas.width;
   flatBuffer.height = canvas.height;
   globeBuffer.width = canvas.width;
@@ -171,8 +186,6 @@ function drawLayer(target, projection, alpha, outlineAlpha, paperAlpha = 1) {
   target.lineWidth = 1.25;
   target.stroke();
   target.restore();
-
-  drawPins(target, projection, target === globeContext);
 }
 
 /** Épingle en goutte : pointe sur le lieu, tête ronde au-dessus. */
@@ -280,6 +293,10 @@ const TYPE_LABEL = {
 function selectPoste(poste) {
   selected = poste;
   if (poste) {
+    label.href = poste.link;
+    // Les postes sans site dans reseau_mae.xlsx renvoient à l'annuaire de France Diplomatie
+    label.querySelector(".label-link").textContent =
+      poste.link.includes("/annuaire-et-contacts") ? "annuaire France Diplomatie ↗" : "site du poste ↗";
     label.querySelector(".label-name").textContent = poste.name;
     label.querySelector(".label-meta").textContent =
       `${TYPE_LABEL[poste.type]}${poste.country && poste.country !== poste.name ? ` · ${poste.country}` : ""}`;
@@ -383,26 +400,49 @@ function draw() {
   // rear hemisphere instead of blending two visibly different maps.
   // Skip the buffer that is fully hidden (the flat map once the globe has
   // arrived, the globe while the map is still flat).
+  // The map layers are kept between frames: the pins' cascade, a selected
+  // pin or the win glow only redraw the pins on top. While the two buffers
+  // crossfade, the globe's pins go inside its buffer to fade with it.
   const flatVisible = globeReveal < 1;
-  if (flatVisible) {
+  const crossfade = globeReveal > 0 && globeReveal < 1;
+  const view = [canvas.width, canvas.height, flatT, wrapT, centerT, zoom, ...rotation].join();
+  const flatProjection = flatVisible && currentProjection();
+  const globeView = globeReveal > 0 && globeProjection();
+  if (flatVisible && drawn.flat !== view) {
     clearBuffer(flatContext);
     drawLayer(flatContext, currentProjection(), 1, flatOutline, flatPaper);
+    drawn.flat = view;
   }
-  if (globeReveal > 0) {
+  if (globeReveal > 0 && (drawn.globe !== view || crossfade)) {
     clearBuffer(globeContext);
     drawLayer(globeContext, globeProjection(), 1, globeOutline);
+    if (crossfade) drawPins(globeContext, globeView, true);
+    drawn.globe = crossfade ? "" : view;
   }
 
   context.save();
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, canvas.width, canvas.height);
+  if (won) {
+    context.restore();
+    drawWinGlow();
+    context.save();
+    context.setTransform(1, 0, 0, 1, 0, 0);
+  }
   context.globalAlpha = 1;
-  if (flatVisible) context.drawImage(flatBuffer, 0, 0);
+  if (flatVisible) {
+    context.drawImage(flatBuffer, 0, 0);
+    context.restore();
+    drawPins(context, flatProjection, false);
+    context.save();
+    context.setTransform(1, 0, 0, 1, 0, 0);
+  }
   if (globeReveal > 0) {
     context.globalAlpha = globeReveal;
     context.drawImage(globeBuffer, 0, 0);
   }
   context.restore();
+  if (globeReveal === 1) drawPins(context, globeView, true);
   placeLabel();
 }
 
@@ -499,6 +539,66 @@ postesButton.addEventListener("click", () => {
   animatePins(showPostes ? 1 : 0);
 });
 
+explainButton.addEventListener("click", () => showExplanation(explainPop.hidden));
+explainPop.querySelector(".popin-close").addEventListener("click", () => showExplanation(false));
+document.addEventListener("keydown", event => { if (event.key === "Escape") showExplanation(false); });
+document.addEventListener("pointerdown", event => {
+  if (!explainPop.hidden && !explainPop.contains(event.target) && !explainButton.contains(event.target)) showExplanation(false);
+});
+
+function showExplanation(open) {
+  explainPop.hidden = !open;
+  explainButton.setAttribute("aria-expanded", String(open));
+  explainButton.setAttribute("aria-pressed", String(open));
+}
+
+/**
+ * Bonne réponse : les commandes et la question s'effacent, la carte s'enroule en globe qui tourne
+ * lentement dans une lueur, « Gagné ! » s'affiche 2 s, puis plus aucune interaction.
+ */
+function win() {
+  won = true;
+  selectPoste(null);
+  showExplanation(false);
+  stopInertia();
+  dragging = false;
+  stage.classList.add("is-won");
+  controls.inert = true;
+  label.inert = true;
+  wonBanner.hidden = false;
+  setTimeout(() => wonBanner.classList.add("leaving"), 2000);
+  setTimeout(() => { wonBanner.hidden = true; }, 2500);
+  if (!globe) {
+    globe = true;
+    stage.classList.add("globe");
+    animateWrap(1);
+  }
+  let previous = performance.now();
+  const spin = now => {
+    if (!reducedMotion.matches) rotation[0] += SPIN * Math.min(32, now - previous);
+    previous = now;
+    draw();
+    requestAnimationFrame(spin);
+  };
+  requestAnimationFrame(spin);
+}
+
+/** Lueur pulsante autour du globe gagné. */
+function drawWinGlow() {
+  const appear = smoothstep(.6, 1, wrapT);
+  if (appear <= 0) return;
+  const { scale, translate: [x, y] } = projectionLayout();
+  const pulse = reducedMotion.matches ? .5 : .5 + .5 * Math.sin(performance.now() / 900);
+  const glow = context.createRadialGradient(x, y, scale * .96, x, y, scale * (1.22 + .06 * pulse));
+  glow.addColorStop(0, `rgba(244,254,238,${(.55 + .25 * pulse) * appear})`);
+  glow.addColorStop(.35, `rgba(213,143,198,${(.32 + .18 * pulse) * appear})`);
+  glow.addColorStop(1, "rgba(108,96,169,0)");
+  context.fillStyle = glow;
+  context.beginPath();
+  context.arc(x, y, scale * 1.3, 0, 2 * Math.PI);
+  context.fill();
+}
+
 canvas.addEventListener("pointerdown", event => {
   // Un clic (sans glisser) affiche le nom du poste touché, ou referme l'étiquette ouverte
   tapStart = { x: event.clientX, y: event.clientY, time: performance.now() };
@@ -540,6 +640,7 @@ canvas.addEventListener("pointerup", event => {
   stopInertia();
   // Recliquer l'épingle déjà ouverte referme son étiquette
   const poste = pinAt(event.clientX, event.clientY, event.pointerType);
+  if (poste?.name === quiz.answer) return win();
   selectPoste(poste === selected ? null : poste);
 });
 canvas.addEventListener("pointermove", event => {
@@ -562,7 +663,8 @@ fetch("assets/world-lowres.json")
     return response.json();
   })
   .then(world => {
-    land = feature(world, world.objects.countries);
+    // Les terres d'un seul tenant : deux fois moins de points que les 177 pays, même remplissage
+    land = feature(world, world.objects.land);
     resize();
   })
   .catch(() => document.querySelector(".message").textContent = "carte indisponible");
@@ -584,10 +686,7 @@ fetch("assets/postes.json")
       }))
       // Consulats sous les ambassades, et du nord au sud pour que les épingles du bas recouvrent celles du haut
       .sort((a, b) => (a.style === b.style ? 0 : a.style === "consulat" ? -1 : 1) || b.coordinates[1] - a.coordinates[1]);
-    const embassies = list.filter(p => p.type !== "consulat").length;
-    const consulates = list.filter(p => p.type !== "ambassade").length;
-    document.querySelector("#countAmbassade").textContent = embassies;
-    document.querySelector("#countConsulat").textContent = consulates;
+    legend.textContent = quiz.question;
     postesButton.disabled = false;
   })
   .catch(() => postesButton.remove());

@@ -47,12 +47,20 @@ un dépôt Git imbriqué ici sans décision explicite.
   reste bleu nuit.
 - Cartouche « Bonne année 2027 » (`h1.greeting`) en haut, aussi large que le panneau du bas, hauteur
   fixe de 84 px, texte centré (46 px, réduit en `cqi` seulement si la largeur manque), lueur rose
-  lavande qui pulse doucement (`greeting-glow`, 5 s, arrêtée si « réduire les animations ») ; la légende des postes s'affiche dessous (`header.top`).
+  lavande qui pulse doucement (`greeting-glow`, 5 s, arrêtée si « réduire les animations ») ; la question du jeu s'affiche dessous (`header.top`).
   La carte plane se centre dans la bande libre entre les deux (`band`, mesurée dans `resize`, place
   de la légende comprise) ; le globe revient au centre de l'écran. En téléphone à l'horizontale, le
   cartouche passe en haut à droite, au-dessus des commandes, et la carte garde l'ancien placement.
+- Jeu (`QUESTIONS`, `win` dans `app.js`) : à la place de la légende, quand les postes sont affichés, une
+  question tirée au hasard (« Où est l'ambassade du Soudan ? » → Khartoum ; « Où est l'ambassade la plus
+  éloignée de Paris ? » → Wellington, 18 990 km à vol d'oiseau, devant Canberra, Suva, Port-Vila et Apia).
+  Une mauvaise épingle ouvre seulement son étiquette. La bonne : commandes, question et étiquette
+  s'effacent (`.is-won`, `inert`), la carte s'enroule en globe qui tourne lentement (`SPIN`) dans une lueur
+  pulsante (`drawWinGlow`), « Gagné ! » s'affiche au centre 2 s, puis plus aucune interaction.
+- Bouton « explication » (à droite de « enrouler le globe / dérouler la carte ») : petite fenêtre de moins
+  de 200 caractères sur Mercator, Eckert IV et le globe ; se ferme par ×, Échap ou un clic ailleurs.
 - Interface en français (« afficher / cacher les postes », « enrouler le globe / dérouler la carte »,
-  légende « ambassades / consulats ») ; seul le titre « Correct the map » reste en anglais.
+  question du jeu) ; seul le titre « Correct the map » reste en anglais.
 - Transition Mercator → Eckert IV calculée géométriquement, sans fondu d'images de référence.
 - Globe orthographique avec rotation libre, inertie et zoom à la molette.
 - Côtes uniquement : aucune frontière intérieure entre pays.
@@ -143,7 +151,7 @@ Le build supprime et recrée uniquement `dist/` et `docs/`. Il ne touche pas à
 1. présence des deux interactions principales ;
 2. absence de frontières intérieures et invariants du compositing ;
 3. monotonie et valeurs finies de l'interpolation Mercator/Eckert jusqu'aux pôles ;
-4. contenu du JSON des postes : seulement les champs publiés, ambassades fermées exclues.
+4. contenu du JSON des postes : seulement les champs publiés, ambassades fermées exclues, liens France Diplomatie.
 
 Les tests ne remplacent pas une validation visuelle multi-navigateur. Une
 installation Firefox locale a présenté une incompatibilité interne de versions
@@ -154,11 +162,19 @@ automatisées. Les retours visuels Firefox ont donc été fournis manuellement.
 
 Ajouté le 4 novembre 2026. Le bouton « afficher les postes / cacher les postes » fait apparaître des épingles
 sur la carte plane comme sur le globe (face avant seulement ; elles rapetissent vers le bord).
-Elles tombent en cascade d'ouest en est, et une légende en haut de l'écran donne les totaux.
+Elles tombent en cascade d'ouest en est, et la question du jeu s'affiche en haut de l'écran.
 
 - Source : `dataSource/POSTES_MEAE_2026-10.csv` (243 villes), converti au build par
   `scripts/postes.mjs` en `assets/postes.json` (dans `dist/` et `docs/` seulement).
-- Seuls le nom de la ville, le pays, les coordonnées (arrondies à 4 décimales) et le type sont publiés.
+- Seuls le nom de la ville, le pays, les coordonnées (arrondies à 4 décimales), le type et le site
+  internet du poste sont publiés.
+- Lien : `scripts/reseau.mjs` lit `dataSource/reseau_mae.xlsx` (lecteur zip/XML intégré, sans dépendance)
+  et prend la colonne « Sites internet » (pas la « Fiche annuaire ») ; s'il y a plusieurs adresses, celle
+  qui nomme la ville du poste, sinon la première. Ligne retenue — ambassade : même pays d'adresse ou même
+  ville ; consulat général : même ville, ou moins de 60 km dans le même pays ; sections consulaires et
+  représentations permanentes ignorées ; un poste ambassade + consulat renvoie à l'ambassade. 231 postes
+  sur 235 ont leur site ; Vatican, Mossoul, Khartoum et Nuuk renvoient à l'annuaire de France Diplomatie
+  (`GENERIC_LINK`). Liens tous vérifiés (HTTP 200) le 9 novembre 2026.
 - Gardés : ambassades ouvertes (`AMBASSADE = 1`, postes de présence diplomatique compris) et
   consulats généraux (`CONS_GAL = 1`) : 161 ambassades, 96 consulats, dont 22 villes avec les deux
   (dessinées en ambassade).
@@ -166,7 +182,7 @@ Elles tombent en cascade d'ouest en est, et une légende en haut de l'écran don
   représentations permanentes sans ambassade ni consulat (Paris, Strasbourg, Nouméa) et le Bureau de France d'Hyderabad.
 - Les coordonnées sont celles du centre de la ville (Natural Earth), pas l'adresse des bâtiments.
 - Un clic (ou un toucher) sur une épingle affiche le nom du poste, son type et son pays dans une
-  étiquette ; une seule à la fois. Recliquer la même épingle ou cliquer ailleurs la ferme ; un glisser fait tourner le globe sans
+  étiquette, qui est un lien (« site du poste ↗ », ou « annuaire France Diplomatie ↗ » ; nouvel onglet) ; une seule à la fois. Recliquer la même épingle ou cliquer ailleurs la ferme ; un glisser fait tourner le globe sans
   la fermer. L'étiquette suit l'épingle et se masque quand celle-ci passe sur la face cachée.
 - Réglages dans `src/app.js` : `PIN` (taille et couleurs par type), `PIN_SWEEP`, `PIN_DURATION`.
 
@@ -177,11 +193,31 @@ de calcul par image pendant la rotation, contre environ 21 ms avant ces trois r�
 - glisser et molette demandent au plus un dessin par image affichée (`requestDraw`) ;
 - chaque type d'épingle est pré-dessiné une fois (sprite), puis recopié.
 
+Allègements du 10 novembre 2026 (captures avant/après identiques, hormis les panneaux là où le globe
+passe derrière eux) ; avec un processeur ralenti 4 fois en Retina, tout tient à 60 images/s, contre
+15 à 30 avant (cascade des épingles 15, enroulement 20, rotation 30) :
+
+1. seules les terres (`objects.land`, 5 270 points) sont dessinées, plus les 177 pays (11 224 points) ;
+   `scripts/build.mjs` (`landOnly`) publie une carte réduite à cet objet : 22 Ko compressés au lieu de 38 ;
+2. la carte reste dans ses tampons tant que la vue ne change pas (`drawn`) : cascade, épingle choisie et
+   lueur de victoire ne redessinent que les épingles, par-dessus ; pendant le fondu carte/globe, les
+   épingles du globe sont dessinées dans son tampon pour s'estomper avec lui ;
+3. Eckert IV lu dans une table (`eckert4Raw` de `projection-math.js`, 8 193 latitudes, écart < 0,02 px)
+   au lieu de la méthode de Newton de d3, 20 fois plus lent ; une seule projection aux deux extrémités ;
+4. plus de `backdrop-filter` (recalculé à chaque image quand le ciel tourne) : panneaux en couleur unie
+   `--panel-bg` (#e2ede2, la menthe à 92 % sur le ciel) ;
+5. lueur de « Bonne année » animée en opacité sur `::after` (géré par la carte graphique), plus en
+   `box-shadow` (repeint en continu).
+
+Pistes suivantes, pas encore faites : fond du ciel pré-rendu (seules les étoiles redessinées), dessin
+direct à l'écran hors fondu (deux copies plein écran et ~40 Mo de mémoire en moins), préchargement de la
+carte et des postes (`<link rel="preload">`).
+
 ## Données métier présentes dans le nouveau dossier
 
 Les fichiers `dataSource/POSTES_MEAE_2026-10.csv` et
 `dataSource/reseau_mae.xlsx` existaient avant la migration. Ils ont été préservés.
-Le CSV est lu au build (voir ci-dessus) ; aucun des deux n'est copié dans le build public.
+Les deux sont lus au build (voir ci-dessus) ; aucun n'est copié dans le build public, seul le JSON réduit l'est.
 
 Avant de les intégrer :
 

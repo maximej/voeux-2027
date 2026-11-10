@@ -30,16 +30,22 @@
           <span class="globe-icon" aria-hidden="true">◉</span>
           <span class="button-label">enrouler le globe</span>
         </button>
+        <button id="explain" type="button" aria-expanded="false" aria-controls="explainPop">
+          <span class="explain-icon" aria-hidden="true">?</span>
+          <span class="button-label">explication</span>
+        </button>
+      </div>
+      <div class="popin" id="explainPop" role="dialog" aria-label="Explication" hidden>
+        <p>Aplatir la Terre oblige à choisir : Mercator garde les angles mais grossit les pôles, Eckert IV garde les surfaces mais tord les formes. Seul le globe montre tout sans déformation.</p>
+        <button class="popin-close" type="button" aria-label="Fermer">×</button>
       </div>
     </section>
-    <p class="poste-label" id="posteLabel" hidden aria-live="polite"><strong class="label-name"></strong><span class="label-meta"></span></p>
+    <a class="poste-label" id="posteLabel" hidden aria-live="polite" target="_blank" rel="noopener"><strong class="label-name"></strong><span class="label-meta"></span><span class="label-link"></span></a>
     <header class="top">
       <h1 class="greeting"><span class="greeting-text">Bonne année <span>2027</span></span></h1>
-      <p class="legend" id="legend" hidden>
-        <span><i class="pin pin-ambassade" aria-hidden="true"></i>ambassades <b id="countAmbassade"></b></span>
-        <span><i class="pin pin-consulat" aria-hidden="true"></i>consulats <b id="countConsulat"></b></span>
-      </p>
+      <p class="legend quiz" id="legend" hidden aria-live="polite"></p>
     </header>
+    <p class="won" id="won" hidden aria-live="assertive">Gagné&nbsp;!</p>
   </main>
   <script src="map.js"></script>
 </body>
