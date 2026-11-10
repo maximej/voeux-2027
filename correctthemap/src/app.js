@@ -13,6 +13,7 @@ const postesButton = document.querySelector("#postes");
 const legend = document.querySelector("#legend");
 const explainButton = document.querySelector("#explain");
 const explainPop = document.querySelector("#explainPop");
+const quote = document.querySelector("#quote");
 const wonBanner = document.querySelector("#won");
 const label = document.querySelector("#posteLabel");
 const header = document.querySelector(".greeting");
@@ -57,7 +58,9 @@ let centerT = 0;
 let globe = false;
 let transitionFrame;
 let inertiaFrame;
-let rotation = [-12, -18, 0];
+// Pose du globe à chaque enroulement : la France au centre
+const HOME = [-2.5, -46.5, 0];
+let rotation = [...HOME];
 let zoom = 1;
 let dragging = false;
 let lastPointer;
@@ -517,6 +520,9 @@ function animateWrap(target) {
   stopInertia();
   const startWrap = wrapT;
   const startCenter = centerT;
+  // En s'enroulant, le globe revient à sa pose de départ par le plus court chemin
+  const startRotation = rotation.map((angle, i) => HOME[i] + ((angle - HOME[i]) % 360 + 540) % 360 - 180);
+  const startZoom = zoom;
   const begin = performance.now();
   const duration = reducedMotion.matches ? 0 : 1650;
 
@@ -527,6 +533,9 @@ function animateWrap(target) {
       centerT = startCenter + (1 - startCenter) * easeCubicInOut(Math.min(1, progress / .2));
       const fold = Math.max(0, (progress - .12) / .88);
       wrapT = startWrap + (1 - startWrap) * easeCubicInOut(fold);
+      const home = easeCubicInOut(progress);
+      rotation = startRotation.map((angle, i) => angle + (HOME[i] - angle) * home);
+      zoom = startZoom + (1 - startZoom) * home;
     } else {
       // Reveal the rear hemisphere while flattening, then restore the resting
       // offset after the map is fully unfolded.
@@ -598,16 +607,18 @@ function win() {
   controls.inert = true;
   label.inert = true;
   wonBanner.hidden = false;
+  quote.hidden = false;
   setTimeout(() => wonBanner.classList.add("leaving"), 2000);
   setTimeout(() => { wonBanner.hidden = true; }, 2500);
-  if (!globe) {
-    globe = true;
-    stage.classList.add("globe");
-    animateWrap(1);
-  }
+  // Le globe revient d'abord sur la France, puis se met doucement à tourner
+  globe = true;
+  stage.classList.add("globe");
+  animateWrap(1);
   let previous = performance.now();
+  const start = previous + (reducedMotion.matches ? 0 : 1650);
   const spin = now => {
-    if (!reducedMotion.matches) rotation[0] += SPIN * Math.min(32, now - previous);
+    if (!reducedMotion.matches && now > start)
+      rotation[0] += SPIN * smoothstep(start, start + 1200, now) * Math.min(32, now - previous);
     previous = now;
     draw();
     requestAnimationFrame(spin);

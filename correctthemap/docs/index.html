@@ -15,6 +15,10 @@
   <main class="stage" id="stageShell">
     <canvas class="sky" id="sky" aria-hidden="true"></canvas>
     <canvas id="map" aria-label="Carte interactive : projection Mercator vers Eckert IV"></canvas>
+    <figure class="quote" id="quote" hidden>
+      <blockquote>«&nbsp;Changer de carte ne change évidemment pas le monde. Mais corriger une représentation qui le déforme, c’est déjà faire œuvre de vérité.&nbsp;»</blockquote>
+      <figcaption>Jean-Noël Barrot, ministre de l’Europe et des Affaires étrangères, septembre 2026, la Fabrique de la diplomatie, Sorbonne Nouvelle, Paris.</figcaption>
+    </figure>
     <section class="controls" aria-label="Commandes cartographiques">
       <div class="message" aria-live="polite"><span>correct</span><span>the map</span></div>
       <div class="slider-row">
@@ -39,7 +43,7 @@
         </button>
       </div>
       <div class="popin" id="explainPop" role="dialog" aria-label="Explication" hidden>
-        <p>Imaginez une peau d'orange : impossible de l'aplatir sans la déchirer ou l'étirer. C'est le défi de toute carte du monde. Mercator, celle des atlas scolaires, garde la forme des pays mais les gonfle à mesure qu'on s'éloigne de l'équateur : le Groenland y paraît aussi grand que l'Afrique, pourtant 14 fois plus vaste. Eckert IV fait l'inverse : chaque pays garde sa vraie surface, mais les formes s'étirent vers les bords. Seul le globe montre la Terre telle qu'elle est, sans tricher.</p>
+        <p>Imaginez une peau d'orange : impossible de l'aplatir sans la déchirer ou l'étirer. Mercator, la carte des atlas scolaires, garde la forme des pays mais les gonfle loin de l'équateur : le Groenland y paraît aussi grand que l'Afrique, pourtant 14 fois plus vaste. Depuis la campagne « Correct the map », le ministère de l'Europe et des Affaires étrangères a changé ses cartes : il utilise notamment Eckert IV à la place de Mercator, une projection à surfaces égales qui rend à chaque pays sa vraie taille. Seul le globe montre la Terre sans tricher.</p>
         <button class="popin-close" type="button" aria-label="Fermer">×</button>
       </div>
     </section>

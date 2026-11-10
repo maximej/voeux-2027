@@ -56,9 +56,11 @@ un dépôt Git imbriqué ici sans décision explicite.
   éloignée de Paris ? » → Wellington, 18 990 km à vol d'oiseau, devant Canberra, Suva, Port-Vila et Apia).
   Une mauvaise épingle ouvre seulement son étiquette. La bonne : commandes, question et étiquette
   s'effacent (`.is-won`, `inert`), la carte s'enroule en globe qui tourne lentement (`SPIN`) dans une lueur
-  pulsante (`drawWinGlow`), « Gagné ! » s'affiche au centre 2 s, puis plus aucune interaction.
+  pulsante (`drawWinGlow`), « Gagné ! » s'affiche au centre 2 s, puis plus aucune interaction. À la place des commandes
+  apparaît la citation de Jean-Noël Barrot (`#quote`, septembre 2026, la Fabrique de la diplomatie).
 - Bouton « explication » (à droite de « enrouler le globe / dérouler la carte ») : petite fenêtre de moins
-  d’environ 500 caractères, vulgarisé (peau d’orange, Groenland et Afrique), sur Mercator, Eckert IV et le globe ; se ferme par ×, Échap ou un clic ailleurs.
+  d’environ 570 caractères, vulgarisé (peau d’orange, Groenland et Afrique), sur Mercator, Eckert IV (adopté
+  par le MEAE depuis la campagne « Correct the map » ; projection à surfaces égales ; ne pas la dire « comme Equal Earth », retiré à la demande) et le globe ; se ferme par ×, Échap ou un clic ailleurs.
 - Interface en français (« afficher / cacher les postes », « enrouler le globe / dérouler la carte »,
   question du jeu) ; seul le titre « Correct the map » reste en anglais.
 - Transition Mercator → Eckert IV calculée géométriquement, sans fondu d'images de référence.
@@ -279,3 +281,10 @@ Jalons importants précédents :
 - Garder une expérience mobile responsive.
 - Préserver `dataSource/` tant que son usage n'est pas spécifié.
 
+
+## Pose du globe
+
+À chaque enroulement (`animateWrap(1)`), le globe revient à `HOME` = France au centre (`[-2.5, -46.5, 0]`) et au zoom 1,
+par le plus court chemin, pendant l'animation. À la victoire aussi, même déjà en globe : la rotation lente ne
+démarre qu'une fois la France revenue au centre, en accélérant doucement. En petit paysage, `.stage{min-height:0}` évite que les commandes soient
+coupées sous l'écran.
