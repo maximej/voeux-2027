@@ -76,6 +76,7 @@ let pixelRatio = 1;
 let band = null;                         // bande libre entre le cartouche (et la légende) et les commandes
 
 function resize() {
+  if (!explainPop.hidden) showExplanation(true);
   const ratio = Math.min(devicePixelRatio || 1, 2);
   const rect = stage.getBoundingClientRect();
   // La carte plane se centre entre le cartouche du haut (place gardée pour la légende) et les commandes
@@ -577,6 +578,8 @@ document.addEventListener("pointerdown", event => {
 
 function showExplanation(open) {
   explainPop.hidden = !open;
+  // Sur petit écran, le texte défile plutôt que de sortir par le haut
+  if (open) explainPop.style.maxHeight = `${controls.getBoundingClientRect().top - 24}px`;
   explainButton.setAttribute("aria-expanded", String(open));
   explainButton.setAttribute("aria-pressed", String(open));
 }

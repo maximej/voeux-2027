@@ -58,7 +58,7 @@ un dépôt Git imbriqué ici sans décision explicite.
   s'effacent (`.is-won`, `inert`), la carte s'enroule en globe qui tourne lentement (`SPIN`) dans une lueur
   pulsante (`drawWinGlow`), « Gagné ! » s'affiche au centre 2 s, puis plus aucune interaction.
 - Bouton « explication » (à droite de « enrouler le globe / dérouler la carte ») : petite fenêtre de moins
-  de 200 caractères sur Mercator, Eckert IV et le globe ; se ferme par ×, Échap ou un clic ailleurs.
+  d’environ 500 caractères, vulgarisé (peau d’orange, Groenland et Afrique), sur Mercator, Eckert IV et le globe ; se ferme par ×, Échap ou un clic ailleurs.
 - Interface en français (« afficher / cacher les postes », « enrouler le globe / dérouler la carte »,
   question du jeu) ; seul le titre « Correct the map » reste en anglais.
 - Transition Mercator → Eckert IV calculée géométriquement, sans fondu d'images de référence.
