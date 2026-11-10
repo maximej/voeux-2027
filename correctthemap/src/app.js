@@ -1,4 +1,4 @@
-import { geoDistance, geoGraticule10, geoOrthographic, geoOrthographicRaw, geoPath, geoProjection } from "d3-geo";
+import { geoDistance, geoGraticule10, geoOrthographic, geoOrthographicRaw, geoPath, geoProjection, geoRotation } from "d3-geo";
 import { easeBackOut, easeCubicInOut } from "d3-ease";
 import { feature } from "topojson-client";
 import { interpolateRaw, planarRaw } from "./projection-math.js";
@@ -72,6 +72,7 @@ const pinHits = { flat: [], globe: [] }; // épingles dessinées à la dernière
 let tapStart;
 // Carte déjà dessinée dans chaque tampon : on ne la recalcule que si la vue change (pas pour les épingles)
 const drawn = { flat: "", globe: "" };
+let pixelRatio = 1;
 let band = null;                         // bande libre entre le cartouche (et la légende) et les commandes
 
 function resize() {
@@ -85,18 +86,28 @@ function resize() {
   canvas.width = Math.round(rect.width * ratio);
   canvas.height = Math.round(rect.height * ratio);
   drawn.flat = drawn.globe = "";
-  flatBuffer.width = canvas.width;
-  flatBuffer.height = canvas.height;
-  globeBuffer.width = canvas.width;
-  globeBuffer.height = canvas.height;
+  pixelRatio = ratio;
+  flatBuffer.width = globeBuffer.width = 1; // remis à la taille de l'écran au prochain dessin
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  flatContext.setTransform(ratio, 0, 0, ratio, 0, 0);
-  globeContext.setTransform(ratio, 0, 0, ratio, 0, 0);
   const skyRatio = Math.min(ratio, 1.5);
   skyCanvas.width = Math.round(rect.width * skyRatio);
   skyCanvas.height = Math.round(rect.height * skyRatio);
   skyContext.setTransform(skyRatio, 0, 0, skyRatio, 0, 0);
   starSprite = starSprites(skyRatio, .7);
+  // Dégradé du ciel peint une fois : son centre suit celui de la carte, entre le centre de la carte
+  // plane et celui de l'écran ; on le peint avec cette marge, puis on le recopie décalé
+  skyShift = Math.ceil(Math.abs(rect.height / 2 - flatCenterY(rect.height)));
+  skyBackground.width = skyCanvas.width;
+  skyBackground.height = Math.round((rect.height + 2 * skyShift) * skyRatio);
+  const background = skyBackground.getContext("2d");
+  background.setTransform(skyRatio, 0, 0, skyRatio, 0, 0);
+  const radius = Math.hypot(rect.width, rect.height) / 2 * CELESTIAL;
+  const fill = background.createRadialGradient(rect.width / 2, rect.height / 2 + skyShift, 0, rect.width / 2, rect.height / 2 + skyShift, radius);
+  fill.addColorStop(0, "#2c4384");
+  fill.addColorStop(.45, "#172d66");
+  fill.addColorStop(1, "#040d30");
+  background.fillStyle = fill;
+  background.fillRect(0, 0, rect.width, rect.height + 2 * skyShift);
   skyKey = "";
   draw();
 }
@@ -106,14 +117,18 @@ function smoothstep(edge0, edge1, value) {
   return t * t * (3 - 2 * t);
 }
 
+/** Hauteur du centre de la carte plane : au milieu de la bande libre, sinon un peu au-dessus du centre. */
+function flatCenterY(height) {
+  return band ? (band.top + band.bottom) / 2 : height / 2 - Math.min(28, height * .035);
+}
+
 function projectionLayout() {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   const planarWidth = 2 * Math.PI + (5.306001713 - 2 * Math.PI) * flatT;
   const planarHeight = 2 * Math.PI + (2.652999475 - 2 * Math.PI) * flatT;
-  const restingOffset = Math.min(28, height * .035);
   const flatHeight = band ? Math.min(height * .70, (band.bottom - band.top) * .96) : height * .70;
-  const flatY = band ? (band.top + band.bottom) / 2 : height / 2 - restingOffset;
+  const flatY = flatCenterY(height);
   const planeScale = Math.min(width * .86 / planarWidth, flatHeight / planarHeight);
   const globeScale = Math.min(width, height) * .39 * zoom;
   const poseT = easeCubicInOut(smoothstep(0, 1, wrapT));
@@ -345,6 +360,19 @@ function animatePins(target) {
   pinsFrame = requestAnimationFrame(frame);
 }
 
+/**
+ * Tampon à la taille de l'écran seulement quand il sert : la carte plane, le globe, les deux pendant
+ * leur fondu. L'autre est réduit à 1 pixel, ce qui libère sa mémoire (≈ 19 Mo sur un écran Retina).
+ */
+function sizeBuffer(buffer, target, needed) {
+  const width = needed ? canvas.width : 1, height = needed ? canvas.height : 1;
+  if (buffer.width === width && buffer.height === height) return;
+  buffer.width = width;
+  buffer.height = height;
+  target.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  drawn[buffer === flatBuffer ? "flat" : "globe"] = "";
+}
+
 function clearBuffer(target) {
   target.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
 }
@@ -355,6 +383,8 @@ function clearBuffer(target) {
  * On the flat map the rotation is zero, so the sky is a still image: it is only redrawn when it moves.
  */
 let skyKey = "";
+const skyBackground = document.createElement("canvas");
+let skyShift = 0;
 function drawSky() {
   const layout = projectionLayout();
   const width = skyCanvas.clientWidth, height = skyCanvas.clientHeight;
@@ -363,21 +393,18 @@ function drawSky() {
   const key = [width, height, x, y, ...layout.rotate].map(n => n.toFixed(2)).join();
   if (key === skyKey) return;
   skyKey = key;
-  const center = layout.rotate.slice(0, 2).map(component => -component);
-  const sky = geoOrthographic().scale(radius).translate(layout.translate).rotate(layout.rotate);
-  const fill = skyContext.createRadialGradient(x, y, 0, x, y, radius);
-  fill.addColorStop(0, "#2c4384");
-  fill.addColorStop(.45, "#172d66");
-  fill.addColorStop(1, "#040d30");
   skyContext.globalCompositeOperation = "source-over";
   skyContext.globalAlpha = 1;
-  skyContext.fillStyle = fill;
-  skyContext.fillRect(0, 0, width, height);
+  skyContext.drawImage(skyBackground, 0, y - height / 2 - skyShift, width, height + 2 * skyShift);
   skyContext.globalCompositeOperation = "lighter";
+  // Projection orthographique faite à la main (même rotation que le globe) : un seul calcul par étoile
+  const rotate = geoRotation(layout.rotate);
+  const toRadians = Math.PI / 180;
   for (const star of STARS) {
-    const facing = Math.cos(geoDistance(star.coordinates, center));
+    const [lambda, phi] = rotate(star.coordinates).map(angle => angle * toRadians);
+    const facing = Math.cos(phi) * Math.cos(lambda);
     if (facing <= 0) continue;
-    const [sx, sy] = sky(star.coordinates);
+    const sx = x + radius * Math.cos(phi) * Math.sin(lambda), sy = y - radius * Math.sin(phi);
     if (sx < -20 || sy < -20 || sx > width + 20 || sy > height + 20) continue;
     const { canvas: sprite, box } = starSprite[Math.min(STAR_LEVELS - 1, Math.floor(star.m * STAR_LEVELS))];
     skyContext.globalAlpha = smoothstep(0, .3, facing);
@@ -406,6 +433,8 @@ function draw() {
   const flatVisible = globeReveal < 1;
   const crossfade = globeReveal > 0 && globeReveal < 1;
   const view = [canvas.width, canvas.height, flatT, wrapT, centerT, zoom, ...rotation].join();
+  sizeBuffer(flatBuffer, flatContext, flatVisible);
+  sizeBuffer(globeBuffer, globeContext, globeReveal > 0);
   const flatProjection = flatVisible && currentProjection();
   const globeView = globeReveal > 0 && globeProjection();
   if (flatVisible && drawn.flat !== view) {

@@ -209,9 +209,18 @@ passe derrière eux) ; avec un processeur ralenti 4 fois en Retina, tout tient �
 5. lueur de « Bonne année » animée en opacité sur `::after` (géré par la carte graphique), plus en
    `box-shadow` (repeint en continu).
 
-Pistes suivantes, pas encore faites : fond du ciel pré-rendu (seules les étoiles redessinées), dessin
-direct à l'écran hors fondu (deux copies plein écran et ~40 Mo de mémoire en moins), préchargement de la
-carte et des postes (`<link rel="preload">`).
+Suite (même jour) :
+
+6. dégradé du ciel peint une fois par taille d'écran (`skyBackground`, avec la marge `skyShift` pour
+   suivre le centre de la carte), puis recopié ; étoiles projetées à la main (`geoRotation` + formule
+   orthographique) au lieu de `geoDistance` + projection d3 ;
+7. tampons de la carte à la taille de l'écran seulement quand ils servent (`sizeBuffer`) : un seul
+   hors fondu carte/globe, soit ≈ 19 Mo de mémoire en moins sur un écran Retina ;
+8. `<link rel="preload">` pour la carte et les postes dans `index.html` : téléchargés en même temps que
+   le code (en 3G lente simulée, données prêtes 0,3 s plus tôt).
+
+Mesure 6-7 : environ 5 % de calcul en moins pendant la rotation du globe ; au repos, la page ne calcule
+plus rien (1 ms de tâches sur 3 s).
 
 ## Données métier présentes dans le nouveau dossier
 

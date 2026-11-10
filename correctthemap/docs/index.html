@@ -7,6 +7,9 @@
   <meta name="description" content="Transformez une carte Mercator en Eckert IV, puis enroulez-la sur un globe interactif.">
   <title>Correct the map</title>
   <link rel="stylesheet" href="map.css">
+  <!-- Carte et postes téléchargés en même temps que le code, sans attendre son exécution -->
+  <link rel="preload" href="assets/world-lowres.json" as="fetch" crossorigin>
+  <link rel="preload" href="assets/postes.json" as="fetch" crossorigin>
 </head>
 <body>
   <main class="stage" id="stageShell">
