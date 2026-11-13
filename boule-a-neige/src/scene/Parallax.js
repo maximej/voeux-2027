@@ -11,7 +11,8 @@ export class Parallax {
    * `layers`: [{ element, depth }]; `globe`: the element that turns as a whole (CSS `rotate`, so it
    * adds to the `transform` animated when the globe is flipped).
    */
-  constructor(layers, { shift, easing, tilt }, globe) {
+  constructor(layers, { shift, easing, tilt }, globe, onMove) {
+    this.onMove = onMove; // (dx, dy): how far the globe turned since the last frame
     this.layers = layers;
     this.globe = globe;
     this.tilt = tilt;
@@ -37,8 +38,10 @@ export class Parallax {
     const dt = this.last ? Math.min(100, now - this.last) : 16;
     this.last = now;
     const k = 1 - Math.exp(-dt / this.easing);
-    c.x += (t.x - c.x) * k;
-    c.y += (t.y - c.y) * k;
+    const dx = (t.x - c.x) * k, dy = (t.y - c.y) * k;
+    c.x += dx;
+    c.y += dy;
+    this.onMove?.(dx, dy);
     const settled = Math.abs(t.x - c.x) < 0.002 && Math.abs(t.y - c.y) < 0.002;
     if (settled) Object.assign(c, t);
     for (const { element, depth } of this.layers) {

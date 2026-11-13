@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Calque_1" data-name="Calque 1" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 200 300">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #000;
+        stroke: #2c1b25;
+        stroke-width: 2px;
+      }
+
+      .cls-2 {
+        fill: #ee7a55;
+      }
+
+      .cls-2, .cls-3, .cls-4, .cls-5, .cls-6, .cls-7, .cls-8, .cls-9 {
+        stroke-width: 0px;
+      }
+
+      .cls-3 {
+        fill: #f6dcc9;
+      }
+
+      .cls-4 {
+        fill: #5063a5;
+      }
+
+      .cls-5 {
+        fill: #fad3bc;
+      }
+
+      .cls-6 {
+        fill: #41427d;
+      }
+
+      .cls-7 {
+        fill: #f8ad8a;
+      }
+
+      .cls-8 {
+        fill: #7f93d4;
+      }
+
+      .cls-9 {
+        fill: #fff4ea;
+      }
+    </style>
+  </defs>
+  <path class="cls-7" d="M4,300c6.7-10.7,20.7-17.3,42-20l54-4v24H4Z"/>
+  <path class="cls-2" d="M100,276l50-2c25.3,2.7,40.7,11.3,46,26h-96v-24Z"/>
+  <path class="cls-1" d="M70,280v-22M84,279v-23M98,278v-24M112,278v-22M126,277v-21M140,276v-16"/>
+  <g>
+    <circle class="cls-6" cx="56" cy="264" r="18"/>
+    <circle class="cls-6" cx="82" cy="250" r="22"/>
+    <circle class="cls-6" cx="112" cy="244" r="26"/>
+    <circle class="cls-6" cx="142" cy="250" r="22"/>
+    <circle class="cls-6" cx="164" cy="264" r="16"/>
+  </g>
+  <g>
+    <circle class="cls-4" cx="54" cy="256" r="16"/>
+    <circle class="cls-4" cx="78" cy="234" r="22"/>
+    <circle class="cls-4" cx="106" cy="218" r="28"/>
+    <circle class="cls-4" cx="136" cy="232" r="22"/>
+    <circle class="cls-4" cx="160" cy="254" r="14"/>
+    <circle class="cls-4" cx="100" cy="190" r="15"/>
+  </g>
+  <g>
+    <circle class="cls-8" cx="70" cy="226" r="9"/>
+    <circle class="cls-8" cx="96" cy="206" r="11"/>
+    <circle class="cls-8" cx="94" cy="186" r="6"/>
+    <circle class="cls-8" cx="128" cy="222" r="7"/>
+    <circle class="cls-8" cx="48" cy="250" r="6"/>
+  </g>
+  <rect class="cls-5" x="80.7" y="283.1" width="38.6" height="9.7"/>
+  <rect class="cls-7" x="100" y="283.1" width="19.3" height="9.7"/>
+  <rect class="cls-9" x="85.5" y="273.4" width="29" height="9.7"/>
+  <rect class="cls-3" x="100" y="273.4" width="14.5" height="9.7"/>
+  <rect class="cls-9" x="90.3" y="210.6" width="19.3" height="62.8"/>
+  <rect class="cls-3" x="100" y="210.6" width="9.7" height="62.8"/>
+  <path class="cls-9" d="M87.9,210.6l12.1-19.3v19.3h-12.1Z"/>
+  <path class="cls-3" d="M100,191.3l12.1,19.3h-12.1v-19.3Z"/>
+  <rect class="cls-5" x="87.9" y="208.2" width="24.1" height="4.8"/>
+  <rect class="cls-7" x="94" y="229.9" width="12.1" height="16.9"/>
+</svg>

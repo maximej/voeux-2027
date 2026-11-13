@@ -67,6 +67,35 @@ export class Snow {
     if (!this.raf) this.raf = requestAnimationFrame(this.frame);
   }
 
+  /**
+   * The globe tilted by (`dx`, `dy`) (input units, -1 … 1 across the range): the water lags
+   * behind, so every moving or visible flake is carried the other way; a fast enough move lifts
+   * the flakes lying on the ground.
+   */
+  sway(dx, dy) {
+    const { push, lift } = this.o.sway;
+    const { stay, fade } = this.o.settle;
+    if (!push || !this.flakes.length) return;
+    const speed = Math.hypot(dx, dy) * push;
+    let moved = false;
+    for (const f of this.flakes) {
+      if (f.settled && (f.age > stay + fade || speed < lift / 10)) continue; // faded, or too gentle a move
+      const k = push * rand(0.5, 1) * (0.6 + 0.4 * f.depth); // near flakes follow the water more
+      f.vx -= dx * k;
+      f.vy -= dy * k * 0.6 + speed * rand(0.1, 0.5); // the stirred water also swirls up
+      if (f.settled) {
+        f.settled = false;
+        f.vy -= Math.min(speed * 2, lift * 5) * rand(0.4, 1);
+        f.age = 0.001;
+      }
+      moved = true;
+    }
+    if (moved && !this.raf) {
+      this.last = 0;
+      this.raf = requestAnimationFrame(this.frame);
+    }
+  }
+
   frame(now) {
     const dt = Math.min(0.05, this.last ? (now - this.last) / 1000 : 0.016);
     this.last = now;

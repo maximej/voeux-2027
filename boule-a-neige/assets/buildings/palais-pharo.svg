@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300">
+  <title>Palais du Pharo, Marseille</title>
+  <!-- Central pavilion: tall Second Empire roof with a crest -->
+  <rect x="98" y="114" width="4" height="12" fill="#8a8fa8"/>
+  <path fill="#5c66b4" d="M70 176 Q72 140 82 126 H100 V176 Z"/>
+  <path fill="#3e4590" d="M100 126 H118 Q128 140 130 176 H100 Z"/>
+  <g><circle cx="100" cy="152" r="9" fill="#fff4ea"/><circle cx="100" cy="152" r="5" fill="#41427d"/></g>
+  <!-- Side wings, lower mansard roofs -->
+  <path fill="#5c66b4" d="M8 196 L16 178 H70 V196 Z"/>
+  <path fill="#3e4590" d="M130 178 H184 L192 196 H130 Z"/>
+  <g fill="#fff4ea"><rect x="26" y="182" width="8" height="12"/><rect x="48" y="182" width="8" height="12"/></g>
+  <g fill="#f6dcc9"><rect x="144" y="182" width="8" height="12"/><rect x="166" y="182" width="8" height="12"/></g>
+  <!-- Light stone walls -->
+  <rect x="8" y="196" width="184" height="80" fill="#fff4ea"/>
+  <rect x="100" y="196" width="92" height="80" fill="#f6dcc9"/>
+  <rect x="70" y="176" width="60" height="100" fill="#fff4ea"/>
+  <rect x="100" y="176" width="30" height="100" fill="#f6dcc9"/>
+  <g fill="#fad3bc"><rect x="66" y="174" width="68" height="5"/><rect x="4" y="194" width="66" height="5"/></g>
+  <rect x="130" y="194" width="66" height="5" fill="#f8ad8a"/>
+  <rect x="8" y="234" width="184" height="3" fill="#f8ad8a"/>
+  <g fill="#41427d">
+    <path d="M16 228 V208 A5 5 0 0 1 26 208 V228 Z"/><path d="M36 228 V208 A5 5 0 0 1 46 208 V228 Z"/><path d="M56 228 V208 A5 5 0 0 1 66 208 V228 Z"/>
+    <path d="M134 228 V208 A5 5 0 0 1 144 208 V228 Z"/><path d="M154 228 V208 A5 5 0 0 1 164 208 V228 Z"/><path d="M174 228 V208 A5 5 0 0 1 184 208 V228 Z"/>
+    <path d="M78 228 V194 A6 6 0 0 1 90 194 V228 Z"/><path d="M110 228 V194 A6 6 0 0 1 122 194 V228 Z"/>
+    <rect x="16" y="244" width="10" height="22"/><rect x="36" y="244" width="10" height="22"/><rect x="56" y="244" width="10" height="22"/>
+    <rect x="134" y="244" width="10" height="22"/><rect x="154" y="244" width="10" height="22"/><rect x="174" y="244" width="10" height="22"/>
+    <path d="M90 276 V250 A10 10 0 0 1 110 250 V276 Z"/>
+  </g>
+  <!-- Terrace and wide steps down towards the sea -->
+  <rect x="2" y="276" width="196" height="6" fill="#fad3bc"/>
+  <path fill="#fff4ea" d="M74 282 H126 L134 292 H66 Z"/>
+  <path fill="#f6dcc9" d="M100 282 H126 L134 292 H100 Z"/>
+  <rect x="2" y="292" width="196" height="8" fill="#f8ad8a"/>
+</svg>

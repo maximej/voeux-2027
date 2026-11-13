@@ -1,6 +1,5 @@
 /**
- * Building picker for one place: the 10 buildings, the current one marked, those already in
- * another place show its number (choosing one swaps the two places).
+ * Building picker: the buildings, the current one marked.
  * A native <dialog>: Escape and a tap outside close it.
  */
 
@@ -15,24 +14,22 @@ export class Picker {
     dialog.querySelector('.picker-close').addEventListener('click', () => dialog.close());
   }
 
-  open(place, combination) {
-    this.title.textContent = `Emplacement ${place + 1}`;
+  open(current) {
+    this.title.textContent = 'Choisir un lieu';
     this.list.replaceChildren(
       ...this.buildings.map((building, index) => {
-        const where = combination.indexOf(index);
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'picker-item';
-        if (where === place) button.setAttribute('aria-current', 'true');
+        if (index === current) button.setAttribute('aria-current', 'true');
         // Thumbnail: the building's drawing, from the <symbol> defined in the scene
         button.innerHTML = `<svg class="picker-icon" viewBox="0 0 200 300" aria-hidden="true"><use href="#building-${building.id}"/></svg>
           <span class="picker-text"><span class="picker-name"></span><span class="picker-city"></span></span>`;
         button.querySelector('.picker-name').textContent = building.name;
-        button.querySelector('.picker-city').textContent =
-          building.city + (where !== -1 && where !== place ? ` · déjà en ${where + 1}` : '');
+        button.querySelector('.picker-city').textContent = building.city;
         button.addEventListener('click', () => {
           this.dialog.close();
-          if (where !== place) this.onChoose(place, index);
+          if (index !== current) this.onChoose(index);
         });
         return button;
       }),

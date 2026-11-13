@@ -1,37 +1,32 @@
 /**
- * Boule à neige: a snow globe with 5 buildings, to turn over so it snows.
- * Compose the globe (the combination is in the URL, ?b=27049, so it can be shared) and turn it
+ * Boule à neige: a snow globe with one building, to turn over so it snows.
+ * Choose the building (one of the sites labelled « Patrimoine et Diplomatie ») and turn the globe
  * over to make it snow.
  */
 
 import { CONFIG } from './config.js';
 import { Scene } from './scene/Scene.js';
 import { Picker } from './ui/Picker.js';
-import * as Combination from './share/Combination.js';
 import { Snow } from './snow/Snow.js';
 import { Motion } from './scene/Motion.js';
 import { attachControls } from './input/Controls.js';
 import { ShakeSensor } from './input/ShakeSensor.js';
-import { share } from './share/Share.js';
 import { Parallax } from './scene/Parallax.js';
 import { TiltInput } from './input/TiltInput.js';
 
-const params = new URLSearchParams(location.search);
 const buildings = await fetch(CONFIG.buildings).then(r => r.json());
 const drawings = await Promise.all(buildings.map(b => fetch(`${CONFIG.drawings}/${b.id}.svg`).then(r => r.text())));
-const places = CONFIG.slots.length;
 
-// Combination from the URL, or a random one (an invalid URL also gets a random one)
-let combination = Combination.parse(params.get('b'), buildings.length, places) || Combination.random(buildings.length, places);
+// A building drawn at random on arrival; an old shared address (?b=…, ?msg=…) is dropped
+let current = Math.floor(Math.random() * buildings.length);
+if (location.search) history.replaceState(null, '', location.pathname);
 
-const picker = new Picker(document.querySelector('#picker'), buildings, (place, building) => {
-  show(Combination.choose(combination, place, building));
-  document.querySelector(`.building[data-place="${place + 1}"]`)?.focus(); // keyboard users keep their place
+const picker = new Picker(document.querySelector('#picker'), buildings, index => {
+  show(index);
+  document.querySelector('.building')?.focus(); // keyboard users keep their place
 });
-const scene = new Scene(document.querySelector('#stage'), CONFIG, buildings, drawings, place => picker.open(place, combination));
-// Message on the base: always the same, it cannot be changed from the URL (an old ?msg= is dropped)
+const scene = new Scene(document.querySelector('#stage'), CONFIG, buildings, drawings, () => picker.open(current));
 scene.setMessage(CONFIG.message);
-params.delete('msg');
 
 // Snow, over the scene (taps go through to the buildings); it is not part of the parallax
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -53,7 +48,8 @@ const motion = new Motion(document.querySelector('#stage'), CONFIG, strength => 
 attachControls(document.querySelector('#stage'), motion);
 
 // Parallax: mouse on a computer, tilt on a phone (not with reduced motion)
-const parallax = new Parallax(scene.layers, CONFIG.parallax, document.querySelector('#stage'));
+// Tilting the globe also carries the snow (the water lags behind)
+const parallax = new Parallax(scene.layers, CONFIG.parallax, document.querySelector('#stage'), (dx, dy) => snow.sway(dx, dy));
 const tilt = new TiltInput(CONFIG.parallax, (nx, ny) => parallax.set(nx, ny));
 if (!reduced) tilt.start();
 
@@ -62,9 +58,9 @@ if (!reduced) tilt.start();
 // tapping the globe still turns it over.
 const hint = document.querySelector('#hint');
 const HINTS = {
-  touch: 'Touchez la boule pour la retourner · un bâtiment pour le changer',
-  shake: 'Secouez le téléphone pour faire neiger · touchez un bâtiment pour le changer',
-  computer: 'Cliquez la boule ou ↑ pour la retourner · cliquez un bâtiment pour le changer',
+  touch: 'Touchez la boule pour la retourner · le bâtiment pour le changer',
+  shake: 'Secouez le téléphone pour faire neiger · touchez le bâtiment pour le changer',
+  computer: 'Cliquez la boule ou ↑ pour la retourner · cliquez le bâtiment pour le changer',
 };
 hint.textContent = matchMedia('(pointer: coarse)').matches ? HINTS.touch : HINTS.computer;
 
@@ -92,32 +88,13 @@ if (ShakeSensor.available) {
   }, 1000);
 }
 
-/** Shows a combination and writes it in the URL (without reloading), so the address can be shared. */
-function show(next) {
-  combination = next;
-  scene.setCombination(combination);
-  params.set('b', Combination.format(combination));
-  history.replaceState(null, '', `?${params}`);
+/** Shows the building of index `index`. */
+function show(index) {
+  current = index;
+  scene.setBuilding(current);
 }
 
-// Share the current address (it carries the combination)
-const shareButton = document.querySelector('#share');
-shareButton.addEventListener('click', async () => {
-  const result = await share({ ...CONFIG.share, url: location.href });
-  if (result !== 'copied') return;
-  shareButton.textContent = 'Lien copié';
-  setTimeout(() => (shareButton.textContent = 'Partager'), 2000);
-});
-
-document.querySelector('#random').addEventListener('click', () => {
-  // Never the same combination twice in a row
-  let next;
-  do next = Combination.random(buildings.length, places);
-  while (Combination.format(next) === Combination.format(combination));
-  show(next);
-});
-
-show(combination);
+show(current);
 
 // Arrival: the globe fades in; it only snows once the globe is turned over
 if (!reduced) {

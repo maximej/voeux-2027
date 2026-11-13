@@ -1,12 +1,18 @@
 [
-  {"id": "chateau-pau", "city": "Pau", "name": "Château de Pau"},
-  {"id": "ossuaire-douaumont", "city": "Douaumont-Vaux", "name": "Ossuaire de Douaumont"},
-  {"id": "habitation-maud-huy", "city": "Saint-François, Guadeloupe", "name": "Habitation Maud'Huy"},
-  {"id": "couvent-franciscain", "city": "Perpignan", "name": "Couvent des Franciscains"},
-  {"id": "palais-festivals", "city": "Cannes", "name": "Palais des Festivals"},
-  {"id": "chateau-saint-malo", "city": "Saint-Malo", "name": "Château de Saint-Malo"},
-  {"id": "quai-d-orsay", "city": "Paris", "name": "Quai d'Orsay"},
-  {"id": "chateau-chambord", "city": "Chambord", "name": "Château de Chambord"},
-  {"id": "palais-europe", "city": "Strasbourg", "name": "Palais de l'Europe"},
-  {"id": "chateau-rambouillet", "city": "Rambouillet", "name": "Château de Rambouillet"}
+  {"id": "bibliotheque-choiseul", "city": "Versailles", "name": "Bibliothèque Choiseul", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/1_notice_versailles_bibli_complete_v2_260415_193228.pdf"},
+  {"id": "quai-d-orsay", "city": "Paris", "name": "Quai d'Orsay", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/2_notice_paris_quai-dorsay_complete_v2_260415_193255.pdf", "scale": 1.3},
+  {"id": "chateau-eu", "city": "Eu", "name": "Château d'Eu", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/3_notice_eu-chateau_complete.pdf"},
+  {"id": "ossuaire-douaumont", "city": "Douaumont-Vaux", "name": "Ossuaire de Douaumont", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/5_notice_douaumont_ossuaire-new.pdf"},
+  {"id": "palais-europe", "city": "Strasbourg", "name": "Conseil de l'Europe", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/6_notice_strasbourg_conseil_complete.pdf", "scale": 1.3},
+  {"id": "chateau-saint-malo", "city": "Saint-Malo", "name": "Château et hôtel de ville de Saint-Malo", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/7_notice_st-malo_sommet_complete.pdf"},
+  {"id": "chateau-chambord", "city": "Chambord", "name": "Château de Chambord", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/9_notice_chambord_chateau_complete.pdf"},
+  {"id": "hotel-bouchu", "city": "Dijon", "name": "Hôtel Bouchu", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/10_notice_dijon_oiv_complete.pdf"},
+  {"id": "habitation-maud-huy", "city": "Saint-François, Guadeloupe", "name": "Habitation Maud'Huy", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/11_notice_guadeloupe_maud-huy_complete.pdf", "scale": 1.3},
+  {"id": "chateau-chambery", "city": "Chambéry", "name": "Château de Chambéry", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/12_notice_chambery-chateau_complete.pdf"},
+  {"id": "ile-des-faisans", "city": "Hendaye", "name": "Île des Faisans", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/13_notice_hendaye-faisans_complete_v2.pdf", "scale": 1.3},
+  {"id": "couvent-franciscain", "city": "Perpignan", "name": "Couvent des Franciscains", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/14_notice_perpignan-franciscains_complete.pdf"},
+  {"id": "palais-festivals", "city": "Cannes", "name": "Palais des Festivals", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/15_notice_cannes_festivals_complete_v2.pdf"},
+  {"id": "chateau-rambouillet", "city": "Rambouillet", "name": "Château de Rambouillet", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/16_notice_rambouillet_chateau_complete.pdf"},
+  {"id": "chateau-pau", "city": "Pau", "name": "Château de Pau", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/17_notice_pau_chateau_complete_v3.pdf"},
+  {"id": "palais-pharo", "city": "Marseille", "name": "Palais du Pharo", "source": "https://www.diplomatie.gouv.fr/files/files/priorites-et-actions/assurer-la-presence-de-la-culture-francaise/palais_du_pharo.pdf"}
 ]

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300">
+  <title>Château des ducs de Savoie, Chambéry</title>
+  <!-- Sainte-Chapelle: tall gable, pointed windows, small bell tower -->
+  <rect x="76" y="84" width="4" height="22" fill="#8a8fa8"/>
+  <path fill="#5c66b4" d="M64 140 L78 98 L92 140 Z"/>
+  <path fill="#5c66b4" d="M50 172 L78 128 L106 172 Z"/>
+  <path fill="#3e4590" d="M78 128 L106 172 H78 Z"/>
+  <rect x="52" y="172" width="52" height="122" fill="#fff4ea"/>
+  <rect x="78" y="172" width="26" height="122" fill="#f6dcc9"/>
+  <g fill="#41427d"><path d="M60 250 V196 Q66 182 72 196 V250 Z"/><path d="M84 250 V196 Q90 182 96 196 V250 Z"/></g>
+  <g fill="#5063a5"><rect x="60" y="212" width="12" height="3"/><rect x="84" y="212" width="12" height="3"/></g>
+  <path fill="#41427d" d="M70 294 V272 A8 8 0 0 1 86 272 V294 Z"/>
+  <!-- Ducal wing on the left -->
+  <path fill="#5c66b4" d="M4 196 L14 176 H52 V196 Z"/>
+  <rect x="4" y="196" width="48" height="98" fill="#fad3bc"/>
+  <g fill="#41427d"><rect x="14" y="208" width="9" height="22"/><rect x="32" y="208" width="9" height="22"/><rect x="14" y="250" width="9" height="26"/><rect x="32" y="250" width="9" height="26"/></g>
+  <!-- Great round tower on the right, crenellated -->
+  <path fill="#fff4ea" d="M114 300 V124 H122 V116 H130 V124 H140 V116 H148 V124 H158 V116 H166 V124 H174 V116 H182 V124 H190 V300 Z"/>
+  <path fill="#f6dcc9" d="M152 124 H158 V116 H166 V124 H174 V116 H182 V124 H190 V300 H152 Z"/>
+  <rect x="114" y="138" width="76" height="5" fill="#f8ad8a"/>
+  <g fill="#41427d"><rect x="128" y="160" width="8" height="18"/><rect x="164" y="160" width="8" height="18"/><rect x="128" y="214" width="8" height="18"/><rect x="164" y="214" width="8" height="18"/><rect x="146" y="252" width="9" height="22"/></g>
+  <rect x="4" y="292" width="192" height="8" fill="#f8ad8a"/>
+</svg>

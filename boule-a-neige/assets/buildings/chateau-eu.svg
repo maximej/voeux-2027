@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300">
+  <title>Château d'Eu</title>
+  <!-- Very steep slate roofs, tall brick chimneys -->
+  <g fill="#d9583c"><rect x="30" y="104" width="10" height="34"/><rect x="160" y="104" width="10" height="34"/></g>
+  <g fill="#b85539"><rect x="36" y="104" width="4" height="34"/><rect x="166" y="104" width="4" height="34"/></g>
+  <path fill="#5c66b4" d="M8 196 L34 128 H100 V196 Z"/>
+  <path fill="#3e4590" d="M100 128 H166 L192 196 H100 Z"/>
+  <!-- Central pavilion, a little higher -->
+  <path fill="#5c66b4" d="M72 196 L84 112 H100 V196 Z"/>
+  <path fill="#3e4590" d="M100 112 H116 L128 196 H100 Z"/>
+  <!-- Stone dormers -->
+  <g><rect x="26" y="160" width="14" height="22" fill="#fff4ea"/><path fill="#fff4ea" d="M24 162 L33 148 L42 162 Z"/><rect x="30" y="166" width="6" height="12" fill="#41427d"/>
+    <rect x="52" y="160" width="14" height="22" fill="#fff4ea"/><path fill="#fff4ea" d="M50 162 L59 148 L68 162 Z"/><rect x="56" y="166" width="6" height="12" fill="#41427d"/>
+    <rect x="93" y="144" width="14" height="24" fill="#fff4ea"/><path fill="#fff4ea" d="M91 146 L100 130 L109 146 Z"/><rect x="97" y="150" width="6" height="14" fill="#41427d"/>
+    <rect x="134" y="160" width="14" height="22" fill="#f6dcc9"/><path fill="#f6dcc9" d="M132 162 L141 148 L150 162 Z"/><rect x="138" y="166" width="6" height="12" fill="#41427d"/>
+    <rect x="160" y="160" width="14" height="22" fill="#f6dcc9"/><path fill="#f6dcc9" d="M158 162 L167 148 L176 162 Z"/><rect x="164" y="166" width="6" height="12" fill="#41427d"/></g>
+  <!-- Brick walls with stone chains and string courses -->
+  <rect x="8" y="196" width="184" height="98" fill="#d9583c"/>
+  <rect x="100" y="196" width="92" height="98" fill="#b85539"/>
+  <g fill="#fff4ea"><rect x="8" y="196" width="184" height="5"/><rect x="8" y="242" width="184" height="4"/><rect x="8" y="196" width="6" height="98"/><rect x="72" y="196" width="6" height="98"/></g>
+  <g fill="#f6dcc9"><rect x="122" y="196" width="6" height="98"/><rect x="186" y="196" width="6" height="98"/></g>
+  <g fill="#41427d">
+    <rect x="22" y="208" width="10" height="26"/><rect x="48" y="208" width="10" height="26"/><rect x="84" y="208" width="10" height="26"/>
+    <rect x="106" y="208" width="10" height="26"/><rect x="142" y="208" width="10" height="26"/><rect x="168" y="208" width="10" height="26"/>
+    <rect x="22" y="254" width="10" height="28"/><rect x="48" y="254" width="10" height="28"/>
+    <rect x="142" y="254" width="10" height="28"/><rect x="168" y="254" width="10" height="28"/>
+  </g>
+  <path fill="#41427d" d="M88 294 V266 A12 12 0 0 1 112 266 V294 Z"/>
+  <rect x="4" y="292" width="192" height="8" fill="#f8ad8a"/>
+</svg>

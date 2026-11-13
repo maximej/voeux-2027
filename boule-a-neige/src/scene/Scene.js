@@ -1,9 +1,9 @@
 /**
- * The globe as one SVG: sky and ground clipped to the sphere, the 5 buildings, the glass,
+ * The globe as one SVG: sky and ground clipped to the sphere, the building, the glass,
  * the base with its message. Flat design: solid colors, no outlines.
  *
  * Buildings are SVG drawings in a 200 × 300 box, foot centered at the bottom (assets/buildings/),
- * each turned once into a <symbol>, then placed by slot with <use>.
+ * each turned once into a <symbol>, then placed in the center with <use>.
  *
  * Depth (for the parallax, see Parallax.js), far to near: sky band, far snow, the 3 levels of
  * buildings (each building with a drift of snow at its foot, in its own level), near snow.
@@ -22,7 +22,7 @@ function el(name, attrs = {}, parent) {
 export class Scene {
   /**
    * `drawings`: the SVG text of each building, in the order of `buildings`.
-   * `onPick(place)`: a building was tapped or activated with the keyboard.
+   * `onPick()`: the building was tapped or activated with the keyboard.
    */
   constructor(container, config, buildings, drawings, onPick) {
     this.config = config;
@@ -110,35 +110,32 @@ export class Scene {
     fit(16);
   }
 
-  /** `combination`: building index for places 1 to 5. */
-  setCombination(combination) {
-    this.combination = combination;
-    this.levels.forEach(level => level.replaceChildren());
-    const order = this.config.slots.map((slot, place) => ({ slot, place })).sort((a, b) => a.slot.y - b.slot.y);
-    for (const { slot, place } of order) {
-      const level = this.levels[slot.level - 1];
-      const index = combination[place];
-      const building = this.buildings[index];
-      const scale = slot.width / 200;
-      const g = el('g', {
-        transform: `translate(${slot.x - slot.width / 2} ${slot.y - 300 * scale}) scale(${scale})`,
-        class: 'building',
-        'data-place': place + 1,
-        tabindex: 0,
-        role: 'button',
-        'aria-label': `Emplacement ${place + 1} : ${building.name}, ${building.city}. Changer de bâtiment`,
-      }, level);
-      el('use', { href: `#building-${building.id}`, width: 200, height: 300 }, g);
-      // Drift of snow at its foot, part of its level: the foot stays planted whatever the parallax
-      el('ellipse', { cx: slot.x, cy: slot.y + 5, rx: slot.width * 0.5, ry: slot.width * 0.09, fill: this.config.colors.drift, class: 'drift' }, level);
-      g.addEventListener('click', () => this.onPick?.(place));
-      g.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          this.onPick?.(place);
-        }
-      });
-    }
-    this.svg.setAttribute('aria-label', `Boule à neige : ${combination.map(i => `${this.buildings[i].name} (${this.buildings[i].city})`).join(', ')}`);
+  /** Shows the building of index `index`. */
+  setBuilding(index) {
+    const slot = this.config.slot;
+    const level = this.levels[slot.level - 1];
+    const building = this.buildings[index];
+    // Some drawings are small in their box: `scale` in buildings.json enlarges them
+    const width = slot.width * (building.scale ?? 1);
+    const scale = width / 200;
+    this.levels.forEach(l => l.replaceChildren());
+    const g = el('g', {
+      transform: `translate(${slot.x - width / 2} ${slot.y - 300 * scale}) scale(${scale})`,
+      class: 'building',
+      tabindex: 0,
+      role: 'button',
+      'aria-label': `${building.name}, ${building.city}. Changer de bâtiment`,
+    }, level);
+    el('use', { href: `#building-${building.id}`, width: 200, height: 300 }, g);
+    // Drift of snow at its foot, part of its level: the foot stays planted whatever the parallax
+    el('ellipse', { cx: slot.x, cy: slot.y + 5, rx: width * 0.5, ry: width * 0.09, fill: this.config.colors.drift, class: 'drift' }, level);
+    g.addEventListener('click', () => this.onPick?.());
+    g.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        this.onPick?.();
+      }
+    });
+    this.svg.setAttribute('aria-label', `Boule à neige : ${building.name} (${building.city})`);
   }
 }

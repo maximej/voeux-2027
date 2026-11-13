@@ -60,10 +60,6 @@ footer.bar {
   padding-top: 0;
 }
 
-#share {
-  min-width: 8.6em; /* "Lien copié" does not change its width */
-}
-
 .hint {
   max-width: 34em;
   margin: 0;

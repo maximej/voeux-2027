@@ -2,6 +2,11 @@
 
 Quatrième jeu des vœux 2027, à côté de « Relie les points », PAXEL et « PAIX en blocs ».
 
+**Changement de novembre 2026 : un seul bâtiment à la fois**, au centre, deux fois plus grand
+(`CONFIG.slot`), choisi en le touchant parmi les 16 sites du label « Patrimoine et Diplomatie »
+(voir 3). Les 5 emplacements, le bouton « Au hasard », le partage et l'adresse `?b=…` sont retirés.
+Les sections ci-dessous qui en parlent décrivent l'ancienne version.
+
 **Avancement : V0 à V7 et V9 terminées, en ligne** : https://maximej.github.io/voeux-2027/boule-a-neige/
 Reste V8 : les tests sur appareils réels (iPhone, Android, navigateurs d'ordinateur).
 
@@ -51,23 +56,31 @@ Les mêmes que pour les trois autres jeux :
 
 ### Liste validée
 
-La tour Eiffel et 9 lieux du [Patrimoine de la Diplomatie](https://fr.wikipedia.org/wiki/Patrimoine_de_la_Diplomatie)
-(liste remplacée après la première mise en ligne ; elle remplace les monuments des grandes villes du monde) :
+Les 16 sites du label [« Patrimoine et Diplomatie »](https://www.diplomatie.gouv.fr/fr/le-ministere/lieux-emblematiques/patrimoine-et-diplomatie-un-label-pour-les-sites-de-l-histoire-de-la-diplomatie-francaise) (France Diplomatie,
+page mise à jour le 9 novembre 2026), dans l'ordre de la page ; chaque site renvoie à sa notice
+(champ `source` de `assets/buildings.json`). La page annonce 15 sites pour la première promotion
+mais en liste 16 : tous sont repris. La tour Eiffel, qui n'est pas labellisée, est retirée.
 
-| # | Bâtiment | Lieu | Dessin |
-|---|---|---|---|
-| 0 | Tour Eiffel | Paris | conservé de la première version |
-| 1 | Ossuaire de Douaumont | Douaumont-Vaux | d'après une illustration fournie |
-| 2 | Habitation Maud'Huy | Saint-François, Guadeloupe | d'après une illustration fournie |
-| 3 | Couvent des Franciscains | Perpignan | d'après une illustration fournie |
-| 4 | Île des Faisans | Hendaye – Irun | d'après une illustration fournie |
-| 5 | Château de Saint-Malo | Saint-Malo | d'après une illustration fournie |
-| 6 | Quai d'Orsay | Paris | même style et même palette |
-| 7 | Château de Chambord | Chambord | même style et même palette |
-| 8 | Palais de l'Europe | Strasbourg | même style et même palette |
-| 9 | Château de Rambouillet | Rambouillet | même style et même palette |
+| # | Lieu | Ville | Dessin | Notice |
+|---|---|---|---|---|
+| 0 | Bibliothèque Choiseul | Versailles | nouveau, même style | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/1_notice_versailles_bibli_complete_v2_260415_193228.pdf) |
+| 1 | Quai d'Orsay | Paris | même style et même palette | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/2_notice_paris_quai-dorsay_complete_v2_260415_193255.pdf) |
+| 2 | Château d'Eu | Eu | nouveau, même style | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/3_notice_eu-chateau_complete.pdf) |
+| 3 | Ossuaire de Douaumont | Douaumont-Vaux | d’après une illustration fournie | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/5_notice_douaumont_ossuaire-new.pdf) |
+| 4 | Conseil de l'Europe | Strasbourg | même style et même palette | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/6_notice_strasbourg_conseil_complete.pdf) |
+| 5 | Château et hôtel de ville de Saint-Malo | Saint-Malo | d’après une illustration fournie | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/7_notice_st-malo_sommet_complete.pdf) |
+| 6 | Château de Chambord | Chambord | même style et même palette | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/9_notice_chambord_chateau_complete.pdf) |
+| 7 | Hôtel Bouchu | Dijon | nouveau, même style | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/10_notice_dijon_oiv_complete.pdf) |
+| 8 | Habitation Maud'Huy | Saint-François, Guadeloupe | d’après une illustration fournie | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/11_notice_guadeloupe_maud-huy_complete.pdf) |
+| 9 | Château de Chambéry | Chambéry | nouveau, même style | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/12_notice_chambery-chateau_complete.pdf) |
+| 10 | Île des Faisans | Hendaye | d’après une illustration fournie | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/13_notice_hendaye-faisans_complete_v2.pdf) |
+| 11 | Couvent des Franciscains | Perpignan | d’après une illustration fournie | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/14_notice_perpignan-franciscains_complete.pdf) |
+| 12 | Palais des Festivals | Cannes | même style et même palette | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/15_notice_cannes_festivals_complete_v2.pdf) |
+| 13 | Château de Rambouillet | Rambouillet | même style et même palette | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/16_notice_rambouillet_chateau_complete.pdf) |
+| 14 | Château de Pau | Pau | même style et même palette | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/17_notice_pau_chateau_complete_v3.pdf) |
+| 15 | Palais du Pharo | Marseille | nouveau, même style | [PDF](https://www.diplomatie.gouv.fr/files/files/priorites-et-actions/assurer-la-presence-de-la-culture-francaise/palais_du_pharo.pdf) |
 
-Les illustrations sources (PNG) restent sur le poste, exclues du dépôt. Les adresses `?b=…` partagées avant ce changement montrent désormais d'autres bâtiments.
+Les illustrations sources (PNG) restent sur le poste, exclues du dépôt.
 
 ### Droits
 
@@ -109,23 +122,11 @@ Pour que les 10 bâtiments puissent occuper n'importe lequel des 5 emplacements 
 
 ---
 
-## 5. Adresse de partage
+## 5. Adresse de partage (retirée)
 
-Chaque emplacement reçoit le numéro (0 à 9) d'un bâtiment. Les 5 chiffres, dans l'ordre des
-emplacements, forment l'adresse :
-
-```text
-https://maximej.github.io/voeux-2027/boule-a-neige/?b=27049
-                                                       ↑↑↑↑↑
-                                         emplacements 1 2 3 4 5
-```
-
-- Un même bâtiment ne peut apparaître qu'une fois : 10 × 9 × 8 × 7 × 6 = **30 240 combinaisons**.
-- Une adresse incomplète, invalide ou avec un chiffre répété affiche une combinaison par défaut.
-- L'adresse se met à jour à chaque changement (sans recharger la page), le bouton « Partager »
-  ouvre le partage du téléphone (Web Share) ou copie le lien.
-- Limite connue : GitHub Pages ne sert que des fichiers fixes, donc l'aperçu affiché par les
-  messageries (image Open Graph) sera le même pour toutes les combinaisons.
+Depuis le passage à un seul bâtiment, il n'y a plus d'adresse par combinaison, ni de boutons
+« Au hasard » et « Partager » : la page s'ouvre sur un lieu tiré au hasard, et une ancienne adresse
+`?b=…` est simplement effacée.
 
 ---
 

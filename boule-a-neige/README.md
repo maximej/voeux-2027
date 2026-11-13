@@ -1,36 +1,28 @@
 # Boule à neige
 
-Quatrième jeu des vœux 2027 : une boule à neige avec 5 bâtiments choisis parmi 10, à retourner
-pour faire neiger. Voir [ROADMAP.md](ROADMAP.md).
+Quatrième jeu des vœux 2027 : une boule à neige avec un bâtiment, à retourner pour faire neiger.
+Voir [ROADMAP.md](ROADMAP.md).
 
-Les bâtiments : 10 lieux du [Patrimoine de la Diplomatie](https://fr.wikipedia.org/wiki/Patrimoine_de_la_Diplomatie),
-dessinés en flat design dans une même palette.
+Les bâtiments : les 16 sites du label [« Patrimoine et Diplomatie »](https://www.diplomatie.gouv.fr/fr/le-ministere/lieux-emblematiques/patrimoine-et-diplomatie-un-label-pour-les-sites-de-l-histoire-de-la-diplomatie-francaise),
+dessinés en flat design dans une même palette ; chacun a dans [`assets/buildings.json`](assets/buildings.json)
+le lien vers sa notice (`source`).
 
 En ligne : https://maximej.github.io/voeux-2027/boule-a-neige/
 
 ## Jouer
 
-- **Composer** : toucher (ou cliquer) un bâtiment pour le changer ; « Au hasard » tire une autre
-  boule. Un même bâtiment n'apparaît qu'une fois (30 240 combinaisons).
+- **Choisir le lieu** : toucher (ou cliquer) le bâtiment, puis en choisir un autre dans la liste.
+  Un seul bâtiment à la fois, au centre de la boule ; la page s'ouvre sur un lieu au hasard.
 - **Faire neiger** : secouer le téléphone (iPhone : « Activer le mouvement » d'abord), toucher ou
   cliquer la boule, ou ↑ ↓ au clavier ; ← → la secouent de côté.
-- **Partager** : partage du téléphone, ou copie du lien sur ordinateur.
 - **Parallaxe** : le décor suit légèrement la souris (ordinateur) ou l'inclinaison du téléphone
-  (gyroscope, 33° dans chaque direction pour l'amplitude maximale). Trois niveaux de bâtiments : la place 4 au fond,
-  les places 1 et 5, puis les places 2 et 3 devant (130 % de la taille de celles de derrière). Les reflets
-  du verre glissent légèrement en sens inverse, et toute la boule (sphère, socle, neige) pivote un peu
-  en 3D (9° au plus), comme un objet vu de côté.
+  (gyroscope, 33° dans chaque direction pour l'amplitude maximale). Les reflets du verre glissent
+  légèrement en sens inverse, et toute la boule (sphère, socle, neige) pivote un peu en 3D (9° au
+  plus), comme un objet vu de côté. Ce mouvement entraîne aussi la neige : l'eau suit la boule avec
+  un temps de retard, emporte les flocons dans l'autre sens et, si le geste est assez vif, soulève
+  ceux posés au sol (`snow.sway` dans `config.js`).
 
-Sans adresse, la page s'ouvre sur une boule au hasard.
-
-## Adresse
-
-```text
-?b=27049          bâtiment (0 à 9) des emplacements 1 à 5, dans l'ordre
-```
-
-Les numéros des bâtiments sont leur ordre dans [`assets/buildings.json`](assets/buildings.json) :
-ne pas réordonner cette liste, sous peine de changer les boules déjà partagées (ajouter à la fin).
+Pas d'adresse de partage : une ancienne adresse `?b=…` est effacée à l'ouverture.
 
 ## Lancer en local
 
@@ -46,11 +38,11 @@ que sur la version en ligne.
 ```text
 index.html
 assets/
-  buildings.json        les 10 bâtiments (identifiant, lieu, nom)
+  buildings.json        les 16 sites (identifiant, ville, nom, notice, et `scale` pour grossir un dessin)
   buildings/<id>.svg    leurs dessins, flat design, cadre 200 × 300, pied centré en bas
   apercu.jpg            image d'aperçu pour les messageries
 src/
-  config.js             emplacements, couleurs, neige, retournement, secousses, partage, message
+  config.js             place du bâtiment, couleurs, neige, retournement, secousses, message
   main.js               branchements
   scene/Scene.js        la boule en SVG (ciel, sol, bâtiments, verre, socle)
   scene/Motion.js       retournement et secousse de côté
@@ -59,9 +51,7 @@ src/
   input/Controls.js     clavier, clic, toucher
   input/ShakeSensor.js  secousses du téléphone
   input/TiltInput.js    souris ou gyroscope, pour la parallaxe
-  share/Combination.js  combinaisons et adresse ?b=
-  share/Share.js        partage
-  ui/Picker.js          choix d'un bâtiment
+  ui/Picker.js          choix du lieu
   styles/main.css
 ```
 

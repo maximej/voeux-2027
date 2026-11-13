@@ -11,20 +11,10 @@ export const CONFIG = {
   sphere: { cx: 200, cy: 200, r: 170 },
   groundY: 292, // top of the snowy ground inside the sphere
 
-  // The 5 fixed places, numbered as in the roadmap (and in the URL): bottom center of the building,
-  // its width (building box: 200 × 300, foot centered at the bottom) and its depth level, 1 (far)
-  // to 3 (near). The back row (1, 4, 5) is larger and stands higher; the front row (2, 3) is
-  // smaller and lower. Levels are drawn far to near; each building has its own drift of snow at
-  // its foot, in its level, so it stays planted whatever the parallax.
-  slots: [
-    { x: 108, y: 262, width: 82, level: 2 }, // 1, back left
-    { x: 145, y: 306, width: 106, level: 3 }, // 2, front left: 130 % of the back ones
-    { x: 255, y: 306, width: 106, level: 3 }, // 3, front right
-    { x: 200, y: 268, width: 82, level: 1 }, // 4, back center
-    { x: 292, y: 270, width: 82, level: 2 }, // 5, back right
-  ],
-
-  defaultCombination: [0, 1, 2, 3, 4], // building index for places 1 to 5
+  // The one building, in the center: bottom center, width (building box: 200 × 300, foot centered
+  // at the bottom; twice the former back places) and depth level, 1 (far) to 3 (near). It has its
+  // own drift of snow at its foot, in its level, so it stays planted whatever the parallax.
+  slot: { x: 200, y: 284, width: 164, level: 2 },
 
   // Flat colors of the globe
   colors: {
@@ -43,24 +33,22 @@ export const CONFIG = {
 
   message: 'Bonne Année 2027', // on the base, fixed
 
-  // Sharing (the link itself carries the globe: ?b=…)
-  share: {
-    title: 'Boule à neige · Bonne Année 2027',
-    text: 'Voici ma boule à neige pour 2027 : retournez-la pour faire neiger !',
-  },
-
   // Snow (scene units per second)
   snow: {
     count: 320,
     size: [0.9, 2.6], // flake radius
-    stir: 170, // speed given by a full shake
+    stir: 250, // speed given by a full shake
     gravity: 70,
-    drag: 1.6, // per second: the water slows the flakes down (falling speed ≈ gravity / drag)
+    drag: 1.3, // per second: the water slows the flakes down (falling speed ≈ gravity / drag)
     drift: 30, // sideways sway
-    settle: { stay: 3, fade: 2 }, // seconds on the ground, then fading
+    settle: { stay: 4, fade: 2 }, // seconds on the ground, then fading
+    // When the globe tilts (mouse or phone, see parallax), the water lags behind and carries the
+    // flakes the other way: speed given by a move across the whole range; a strong enough move
+    // lifts the visible flakes off the ground
+    sway: { push: 260, lift: 45 },
     color: '#f4feee',
   },
-  reducedMotion: { count: 140, stir: 70 }, // replaces the values above when the system asks for less motion
+  reducedMotion: { count: 140, stir: 70, sway: { push: 0, lift: Infinity } }, // replaces the values above when the system asks for less motion
 
   // Arrival: the globe fades in (not with reduced motion)
   intro: { duration: 700 },
@@ -80,7 +68,7 @@ export const CONFIG = {
 
   // Moving the globe
   flip: { duration: 1100, scale: 0.82 }, // turned over and back (ms); smaller halfway, to stay on screen
-  wobble: { duration: 520, angle: 7, strength: 0.45 }, // sideways shake: degrees, share of a full stir
+  wobble: { duration: 520, angle: 7, strength: 0.7 }, // sideways shake: degrees, share of a full stir
 
   // Phone shakes (acceleration in m/s²; gravity is about 9.8)
   shake: {
