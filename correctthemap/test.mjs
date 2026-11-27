@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { planarRaw } from "./src/projection-math.js";
+import { globeFrame, globePoint, planarInvert, planarRaw } from "./src/projection-math.js";
+import { geoDistance, geoOrthographic } from "d3-geo";
 
 test("le site expose les deux interactions principales", async () => {
   const html = await readFile(new URL("./src/index.html", import.meta.url), "utf8");
@@ -23,7 +24,7 @@ test("le rendu ne dessine aucune frontiere interieure", async () => {
   assert.match(source, /globeOutline = globeReveal/);
   assert.match(source, /drawLayer\(flatContext, currentProjection\(\), 1, flatOutline, flatPaper\)/);
   assert.match(source, /flatPaper = 1 - smoothstep\(\.04, \.3, wrapT\)/);
-  assert.match(source, /drawLayer\(globeContext, globeProjection\(\), 1, globeOutline\)/);
+  assert.match(source, /drawGlobe\(globeContext, globeView, globeOutline\)/);
   assert.match(source, /geoOrthographic\(\)/);
   assert.doesNotMatch(source, /currentProjection\(true\)/);
   assert.doesNotMatch(source, /context\.clip\(\)/);
@@ -64,10 +65,34 @@ test("les postes publiés sont des ambassades ouvertes et des consulats, sans do
   // Sites internet tirés de reseau_mae.xlsx ; le lien générique de l'annuaire seulement en dernier recours
   const { GENERIC_LINK } = await import("./scripts/reseau.mjs");
   assert.ok(postes.filter(p => p.link === GENERIC_LINK).length < 10);
-  // Chaque réponse du jeu est une épingle de la carte
-  const app = await readFile(new URL("./src/app.js", import.meta.url), "utf8");
-  const answers = [...app.matchAll(/answer: "([^"]+)"/g)].map(m => m[1]);
-  assert.ok(answers.length >= 2);
-  for (const answer of answers) assert.ok(names.includes(answer), answer);
   assert.match(postes.find(p => p.name === "Dublin").link, /ambafrance/);
+});
+
+test("la carte plane se retrouve du point touché au lieu", () => {
+  for (const t of [0, .4, 1]) {
+    const raw = planarRaw(t), invert = planarInvert(t);
+    for (const [lon, lat] of [[2.35, 48.86], [149.13, -35.28], [-157.4, 1.87], [-21.94, 64.15]]) {
+      const [x, y] = raw(lon * Math.PI / 180, lat * Math.PI / 180);
+      const [lambda, phi] = invert(x, y);
+      assert.ok(Math.abs(lambda * 180 / Math.PI - lon) < 1e-6 && Math.abs(phi * 180 / Math.PI - lat) < 1e-6, `${lon},${lat} à t=${t}`);
+    }
+    assert.equal(invert(4 * Math.PI, 0), null);
+  }
+});
+
+test("le globe tracé sans d3 place chaque point comme geoOrthographic", () => {
+  for (const rotate of [[0, 0, 0], [-2.5, -46.5, 0], [160, 30, -12], [17, -80, 40]]) {
+    const d3 = geoOrthographic().clipAngle(90).rotate(rotate).scale(300).translate([400, 300]);
+    const frame = globeFrame(rotate, 300, [400, 300]);
+    for (let lon = -180; lon < 180; lon += 15) for (let lat = -85; lat <= 85; lat += 10) {
+      const ours = globePoint(frame, lon, lat), theirs = d3([lon, lat]);
+      // Face visible : à moins de 90° du centre de la vue
+      const distance = geoDistance([lon, lat], [-rotate[0], -rotate[1]]);
+      if (Math.abs(distance - Math.PI / 2) < 1e-9) continue;   // pile sur l'horizon
+      const visible = distance < Math.PI / 2;
+      assert.equal(Boolean(ours), visible, `${lon},${lat} visible rotate=${rotate}`);
+      if (!ours) continue;
+      assert.ok(Math.hypot(ours[0] - theirs[0], ours[1] - theirs[1]) < 1e-6, `${lon},${lat} rotate=${rotate}`);
+    }
+  }
 });

@@ -44,6 +44,10 @@ await build({
 await Promise.all([
   cp(resolve(root, "src/index.html"), resolve(out, "index.html")),
   cp(resolve(root, "src/styles.css"), resolve(out, "map.css")),
+  // Marianne (Regular, Medium, Medium italique, Bold, ExtraBold), copiée depuis « Marianne web » à la racine
+  cp(resolve(root, "assets/fonts"), resolve(out, "assets/fonts"), { recursive: true }),
+  // Vœux enregistrés (MP3 tiré du WAV de studio, qui n'est jamais publié)
+  cp(resolve(root, "assets/voeux-2027.mp3"), resolve(out, "assets/voeux-2027.mp3")),
   readFile(resolve(root, "assets/world-lowres.json"), "utf8").then(text =>
     writeFile(resolve(out, "assets/world-lowres.json"), JSON.stringify(landOnly(JSON.parse(text))))),
   // Seul ce JSON minimal (ville, pays, coordonnées, type) est publié, jamais dataSource/

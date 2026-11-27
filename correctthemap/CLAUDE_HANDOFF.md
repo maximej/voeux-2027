@@ -49,8 +49,8 @@ un dépôt Git imbriqué ici sans décision explicite.
   fixe de 84 px, texte centré (46 px, réduit en `cqi` seulement si la largeur manque), lueur rose
   lavande qui pulse doucement (`greeting-glow`, 5 s, arrêtée si « réduire les animations ») ; la question du jeu s'affiche dessous (`header.top`).
   La carte plane se centre dans la bande libre entre les deux (`band`, mesurée dans `resize`, place
-  de la légende comprise) ; le globe revient au centre de l'écran. En téléphone à l'horizontale, le
-  cartouche passe en haut à droite, au-dessus des commandes, et la carte garde l'ancien placement.
+  de la légende comprise) ; le globe revient au centre de l'écran. En téléphone à l'horizontale aussi, les
+  cartouches restent centrés (demande explicite) ; la carte plane y est donc petite.
 - Jeu (`QUESTIONS`, `win` dans `app.js`) : à la place de la légende, quand les postes sont affichés, une
   question tirée au hasard (« Où est l'ambassade du Soudan ? » → Khartoum ; « Où est l'ambassade la plus
   éloignée de Paris ? » → Wellington, 18 990 km à vol d'oiseau, devant Canberra, Suva, Port-Vila et Apia).
@@ -288,3 +288,14 @@ Jalons importants précédents :
 par le plus court chemin, pendant l'animation. À la victoire aussi, même déjà en globe : la rotation lente ne
 démarre qu'une fois la France revenue au centre, en accélérant doucement. En petit paysage, `.stage{min-height:0}` évite que les commandes soient
 coupées sous l'écran.
+
+## Typo et commandes (novembre 2026)
+
+- Typo Marianne (`assets/fonts/`, copiée depuis « Marianne web » à la racine du dépôt) : Regular 400
+  pour le texte de l'explication, Medium italique 500 pour la citation, Bold 700 pour les boutons et
+  la question, ExtraBold 800 pour le titre. Le build la copie dans `docs/assets/fonts/`.
+- Le titre (`.top`, z-index 5) passe devant tout ; la fenêtre d'explication s'arrête sous le titre
+  et la question.
+- En globe, le curseur de projection est masqué (`.stage.globe .slider-row`) ; « dérouler la carte »
+  ramène la carte en Eckert IV à 100 % et remesure la bande libre (`measureBand`).
+- Bouton « afficher / cacher le réseau diplomatique » (au lieu de « les postes »).

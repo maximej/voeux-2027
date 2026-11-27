@@ -8,6 +8,8 @@
   <title>Correct the map</title>
   <link rel="stylesheet" href="map.css">
   <!-- Carte et postes téléchargés en même temps que le code, sans attendre son exécution -->
+  <link rel="preload" href="assets/fonts/Marianne-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/Marianne-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/world-lowres.json" as="fetch" crossorigin>
   <link rel="preload" href="assets/postes.json" as="fetch" crossorigin>
 </head>
@@ -18,9 +20,12 @@
     <figure class="quote" id="quote" hidden>
       <blockquote>«&nbsp;Changer de carte ne change évidemment pas le monde. Mais corriger une représentation qui le déforme, c’est déjà faire œuvre de vérité.&nbsp;»</blockquote>
       <figcaption>Jean-Noël Barrot, ministre de l’Europe et des Affaires étrangères, septembre 2026, la Fabrique de la diplomatie, Sorbonne Nouvelle, Paris.</figcaption>
+      <button class="listen" id="listenQuote" type="button" aria-pressed="false" aria-label="Écouter les vœux" title="Écouter les vœux" hidden><!-- DSFR, fr-icon-volume-up-line / -fill --><svg class="listen-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="listen-off" d="M11.762 5.002A.417.417 0 0 1 12 5.38v13.242a.417.417 0 0 1-.68.322l-4.412-3.61H3.667a.833.833 0 0 1-.834-.833v-5c0-.46.373-.833.834-.833h3.24l4.412-3.61a.417.417 0 0 1 .443-.055Zm6.168.008A9.147 9.147 0 0 1 21.167 12a9.144 9.144 0 0 1-2.995 6.778l-1.18-1.18A7.482 7.482 0 0 0 19.5 12a7.485 7.485 0 0 0-2.753-5.807L17.93 5.01Zm-7.597 3.007-2.83 2.316H4.5v3.334h3.003l2.83 2.316V8.017Zm4.633-.043A4.993 4.993 0 0 1 17 12a4.99 4.99 0 0 1-1.78 3.826l-1.186-1.185c.82-.63 1.3-1.607 1.3-2.641a3.329 3.329 0 0 0-1.567-2.827l1.199-1.199Z"/><path class="listen-on" d="M6.907 15.333h-3.24a.833.833 0 0 1-.834-.833v-5c0-.46.373-.833.834-.833h3.24l4.412-3.61a.417.417 0 0 1 .681.322v13.242a.417.417 0 0 1-.68.322l-4.412-3.61ZM17.93 5.01A9.147 9.147 0 0 1 21.167 12a9.144 9.144 0 0 1-2.995 6.778l-1.18-1.18A7.482 7.482 0 0 0 19.5 12a7.485 7.485 0 0 0-2.753-5.807L17.93 5.01Zm-2.964 2.964A4.993 4.993 0 0 1 17 12a4.99 4.99 0 0 1-1.78 3.826l-1.186-1.185c.82-.63 1.3-1.607 1.3-2.641a3.329 3.329 0 0 0-1.567-2.827l1.199-1.199Z"/></svg></button>
     </figure>
+    <div class="dock">
     <section class="controls" aria-label="Commandes cartographiques">
       <div class="message" aria-live="polite"><span>correct</span><span>the map</span></div>
+      <button class="listen" id="listen" type="button" aria-pressed="false" aria-label="Écouter les vœux" title="Écouter les vœux" hidden><!-- DSFR, fr-icon-volume-up-line / -fill --><svg class="listen-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="listen-off" d="M11.762 5.002A.417.417 0 0 1 12 5.38v13.242a.417.417 0 0 1-.68.322l-4.412-3.61H3.667a.833.833 0 0 1-.834-.833v-5c0-.46.373-.833.834-.833h3.24l4.412-3.61a.417.417 0 0 1 .443-.055Zm6.168.008A9.147 9.147 0 0 1 21.167 12a9.144 9.144 0 0 1-2.995 6.778l-1.18-1.18A7.482 7.482 0 0 0 19.5 12a7.485 7.485 0 0 0-2.753-5.807L17.93 5.01Zm-7.597 3.007-2.83 2.316H4.5v3.334h3.003l2.83 2.316V8.017Zm4.633-.043A4.993 4.993 0 0 1 17 12a4.99 4.99 0 0 1-1.78 3.826l-1.186-1.185c.82-.63 1.3-1.607 1.3-2.641a3.329 3.329 0 0 0-1.567-2.827l1.199-1.199Z"/><path class="listen-on" d="M6.907 15.333h-3.24a.833.833 0 0 1-.834-.833v-5c0-.46.373-.833.834-.833h3.24l4.412-3.61a.417.417 0 0 1 .681.322v13.242a.417.417 0 0 1-.68.322l-4.412-3.61ZM17.93 5.01A9.147 9.147 0 0 1 21.167 12a9.144 9.144 0 0 1-2.995 6.778l-1.18-1.18A7.482 7.482 0 0 0 19.5 12a7.485 7.485 0 0 0-2.753-5.807L17.93 5.01Zm-2.964 2.964A4.993 4.993 0 0 1 17 12a4.99 4.99 0 0 1-1.78 3.826l-1.186-1.185c.82-.63 1.3-1.607 1.3-2.641a3.329 3.329 0 0 0-1.567-2.827l1.199-1.199Z"/></svg></button>
       <div class="slider-row">
         <span aria-hidden="true">Mercator</span>
         <label class="sr-only" for="morph">Transition Mercator vers Eckert IV</label>
@@ -31,11 +36,11 @@
       <div class="buttons">
         <button id="postes" type="button" aria-pressed="false" disabled>
           <svg class="pin-icon" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 15.5C6 15.5 1 9.6 1 6a5 5 0 0 1 10 0c0 3.6-5 9.5-5 9.5Z"/><circle cx="6" cy="6" r="1.9"/></svg>
-          <span class="button-label">afficher les postes</span>
+          <span class="button-label">découvrez le réseau diplomatique</span>
         </button>
         <button id="wrap" type="button" aria-pressed="false">
           <span class="globe-icon" aria-hidden="true">◉</span>
-          <span class="button-label">enrouler le globe</span>
+          <span class="button-label">globe</span>
         </button>
         <button id="explain" type="button" aria-expanded="false" aria-controls="explainPop">
           <span class="explain-icon" aria-hidden="true">?</span>
@@ -47,10 +52,11 @@
         <button class="popin-close" type="button" aria-label="Fermer">×</button>
       </div>
     </section>
+    <p class="legend quiz" id="legend" aria-live="polite"></p>
+    </div>
     <a class="poste-label" id="posteLabel" hidden aria-live="polite" target="_blank" rel="noopener"><strong class="label-name"></strong><span class="label-meta"></span><span class="label-link"></span></a>
     <header class="top">
-      <h1 class="greeting"><span class="greeting-text">Bonne année <span>2027</span></span></h1>
-      <p class="legend quiz" id="legend" hidden aria-live="polite"></p>
+      <h1 class="greeting"><span class="greeting-lead">Le ministère de l’Europe et des Affaires étrangères vous souhaite une </span><span class="greeting-text">Bonne année <span>2027</span></span></h1>
     </header>
     <p class="won" id="won" hidden aria-live="assertive">Gagné&nbsp;!</p>
   </main>

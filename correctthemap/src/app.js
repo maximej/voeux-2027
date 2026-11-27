@@ -1,7 +1,7 @@
-import { geoDistance, geoGraticule10, geoOrthographic, geoOrthographicRaw, geoPath, geoProjection, geoRotation } from "d3-geo";
+import { geoContains, geoDistance, geoGraticule10, geoOrthographic, geoOrthographicRaw, geoPath, geoProjection, geoRotation } from "d3-geo";
 import { easeBackOut, easeCubicInOut } from "d3-ease";
 import { feature } from "topojson-client";
-import { interpolateRaw, planarRaw } from "./projection-math.js";
+import { globeFrame, interpolateRaw, planarInvert, planarRaw, toCartesian, traceGlobeLines, traceGlobeRings } from "./projection-math.js";
 import { celestialStars, STAR_LEVELS, starSprites } from "./sky.js";
 
 const canvas = document.querySelector("#map");
@@ -18,7 +18,7 @@ const wonBanner = document.querySelector("#won");
 const label = document.querySelector("#posteLabel");
 const header = document.querySelector(".greeting");
 const controls = document.querySelector(".controls");
-const sideLayout = matchMedia("(max-height: 560px) and (orientation: landscape)");
+const dock = document.querySelector(".dock");     // commandes et question, en bas
 const context = canvas.getContext("2d");
 const flatBuffer = document.createElement("canvas");
 const globeBuffer = document.createElement("canvas");
@@ -26,6 +26,33 @@ const flatContext = flatBuffer.getContext("2d");
 const globeContext = globeBuffer.getContext("2d");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const PAPER = "#f3efe5";
+// Graticule subdivisée tous les 2,5° (comme les parallèles de d3) : d3 ne donne que 3 points par méridien,
+// qu'il courbe lui-même au tracé ; le globe et la carte plane, tracés point par point, en ont besoin
+// pour rester courbes (écart à la vraie courbe < 0,1 px)
+const densify = line => line.flatMap(([lon, lat], k) => {
+  if (!k) return [[lon, lat]];
+  const [lon0, lat0] = line[k - 1];
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(lon - lon0), Math.abs(lat - lat0)) / 2.5 - 1e-9));
+  return Array.from({ length: steps }, (_, i) => [lon0 + (lon - lon0) * (i + 1) / steps, lat0 + (lat - lat0) * (i + 1) / steps]);
+});
+const GRATICULE = (({ type, coordinates }) => ({ type, coordinates: coordinates.map(densify) }))(geoGraticule10());
+const GRATICULE_XYZ = GRATICULE.coordinates.map(toCartesian);
+let landRings = [];                       // anneaux des terres en coordonnées cartésiennes, pour le globe
+let flatRings = [];                       // en [λ, φ, …] radians, pour la carte plane : terres d'un seul tenant
+let landAcross;                           // terres qui traversent l'antiméridien, laissées à d3
+const inRadians = coordinates => Float64Array.from(coordinates.flat(), angle => angle * Math.PI / 180);
+const GRATICULE_RADIANS = GRATICULE.coordinates.map(inRadians);
+// Contour de la carte plane : bord ouest du sud au nord, bord est du nord au sud
+const FLAT_OUTLINE = inRadians([
+  ...Array.from({ length: 181 }, (_, i) => [-180, i - 90]),
+  ...Array.from({ length: 181 }, (_, i) => [180, 90 - i])
+]);
+const popIn = easeBackOut.overshoot(2.2);
+// Lueur bleutée autour de la carte : dessinée dans le canvas plutôt qu'en filtre CSS, qui floutait
+// tout l'écran à chaque image
+const GLOW = "rgba(200,214,255,.16)";
+const GLOW_BLUR = 28;
+const PRECISION = .5;                     // écart maximal toléré entre le tracé et la courbe vraie (px)
 
 // Sphère céleste en fond : même centre et même rotation que le globe, plus large que l'écran
 const CELESTIAL = 1.15;                   // rayon de la sphère céleste / demi-diagonale de l'écran
@@ -34,12 +61,63 @@ const skyCanvas = document.querySelector("#sky");
 const skyContext = skyCanvas.getContext("2d");
 let starSprite = [];
 
-// Jeu : une question tirée au hasard ; la bonne épingle fait gagner, les autres ne font rien de plus
+// Jeu : une question tirée au hasard, affichée dès le début. On gagne en touchant la carte ou le globe
+// à moins de ZONE_KM d'un des lieux de la réponse ; ailleurs, le toucher ne fait rien de plus.
+// Lieux : [longitude, latitude] en degrés.
+const ZONE_KM = 500;
 const QUESTIONS = [
-  { question: "Où est l'ambassade du Soudan ?", answer: "Khartoum" },
-  { question: "Où est l'ambassade la plus éloignée de Paris ?", answer: "Wellington" }
+  {
+    question: "Quelle région du monde accueillera la Coupe du monde de rugby 2027 ?",
+    places: { Canberra: [149.13, -35.28] },
+    // Toute l'Australie : les terres (île-continent et Tasmanie) qui contiennent ces points
+    lands: { Australie: [134, -25], Tasmanie: [146.6, -42] }
+  },
+  {
+    question: "Dans quelle région du monde se déroulera la CAN 2027 ?",
+    places: { Nairobi: [36.82, -1.29], Mombasa: [39.67, -4.04], Kisumu: [34.76, -0.09], Kampala: [32.58, 0.35],
+      Gulu: [32.3, 2.78], Dodoma: [35.74, -6.16], "Dar es Salaam": [39.28, -6.79], Arusha: [36.68, -3.37],
+      Mwanza: [32.9, -2.52], Mbeya: [33.46, -8.9] }
+  },
+  {
+    question: "Quelles régions du monde seront au cœur des enjeux de coopération autour de l'Arctique en 2027 ?",
+    // Europe du Nord et Amérique du Nord
+    places: { Reykjavik: [-21.94, 64.15], Oslo: [10.75, 59.91], Bergen: [5.32, 60.39], Trondheim: [10.4, 63.43],
+      Tromsø: [18.96, 69.65], Stockholm: [18.07, 59.33], Luleå: [22.15, 65.58], Helsinki: [24.94, 60.17],
+      Rovaniemi: [25.73, 66.5], Copenhague: [12.57, 55.68], Tórshavn: [-6.77, 62.01], Nuuk: [-51.72, 64.18],
+      Ilulissat: [-51.1, 69.22], Qaanaaq: [-69.23, 77.47], Tasiilaq: [-37.64, 65.61], Ittoqqortoormiit: [-21.97, 70.49],
+      Iqaluit: [-68.52, 63.75], "Rankin Inlet": [-92.09, 62.81], "Cambridge Bay": [-105.06, 69.12],
+      Resolute: [-94.83, 74.7], Yellowknife: [-114.37, 62.45], Inuvik: [-133.72, 68.36], Whitehorse: [-135.06, 60.72],
+      Anchorage: [-149.9, 61.22], Fairbanks: [-147.72, 64.84], Utqiaġvik: [-156.79, 71.29], Nome: [-165.41, 64.5],
+      Churchill: [-94.17, 58.77], Kuujjuaq: [-68.4, 58.1], Ottawa: [-75.7, 45.42], Québec: [-71.21, 46.81],
+      Washington: [-77.04, 38.91], Edmonton: [-113.49, 53.55] }
+  },
+  {
+    question: "Quelle région du monde est particulièrement concernée par la montée du niveau de la mer ?",
+    // Tous les océans et mers comptent, ainsi que les îles et archipels du Pacifique
+    sea: true,
+    places: { Suva: [178.44, -18.14], "Port-Vila": [168.32, -17.73], Nouméa: [166.45, -22.27], Honiara: [159.95, -9.43],
+      "Port Moresby": [147.18, -9.44], Funafuti: [179.19, -8.52], Tarawa: [173.0, 1.33], Kiritimati: [-157.4, 1.87],
+      Majuro: [171.38, 7.09], Palikir: [158.16, 6.92], Yaren: [166.92, -0.55], Koror: [134.48, 7.34],
+      Hagåtña: [144.75, 13.47], Apia: [-171.76, -13.83], "Mata-Utu": [-176.17, -13.28], "Nuku'alofa": [-175.2, -21.14],
+      Alofi: [-169.92, -19.06], Avarua: [-159.78, -21.21], Papeete: [-149.57, -17.53], Taiohae: [-140.1, -8.91],
+      Rikitea: [-134.97, -23.12], Adamstown: [-130.1, -25.07], Honolulu: [-157.86, 21.31], Fakaofo: [-171.25, -9.38] }
+  },
+  {
+    question: "Quelle région du monde concentre de nombreux enjeux liés à la lutte contre la désertification ?",
+    // Le Sahel, de l'Atlantique à la mer Rouge
+    places: { Dakar: [-17.45, 14.69], "Saint-Louis": [-16.49, 16.03], Nouakchott: [-15.98, 18.08], Kiffa: [-11.4, 16.62],
+      Kayes: [-11.44, 14.45], Bamako: [-8.0, 12.65], Mopti: [-4.2, 14.49], Tombouctou: [-3.0, 16.77],
+      Ouagadougou: [-1.52, 12.37], Gao: [0.04, 16.27], Niamey: [2.11, 13.51], Tahoua: [5.27, 14.89],
+      Agadez: [7.99, 16.97], Zinder: [8.99, 13.8], Diffa: [12.61, 13.32], "N'Djamena": [15.04, 12.13],
+      "Abéché": [20.83, 13.83], "El Fasher": [25.35, 13.63], "El Obeid": [30.22, 13.18], Khartoum: [32.53, 15.5],
+      Kassala: [36.4, 15.45], Asmara: [38.93, 15.32] }
+  }
 ];
 const quiz = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
+const ZONE = ZONE_KM / 6371;              // rayon de la zone, en radians sur la Terre
+const PAUSE_SPIN = 4000;                  // après une prise en main, le globe gagné reprend sa rotation (ms)
+let freedAt = Infinity;                   // la main revient au joueur 3 s après la victoire
+let touchedAt = -Infinity;
 const SPIN = .006;                        // rotation du globe gagné (degrés par ms)
 let won = false;
 
@@ -50,14 +128,15 @@ const PIN = {
 };
 const PIN_SWEEP = .55;      // part de l'animation pendant laquelle les départs s'échelonnent d'ouest en est
 const PIN_DURATION = 1400;  // durée de l'apparition (ms)
+const BOUNCE = 900;         // rebond d'échelle des épingles déjà affichées à la victoire (ms), échelonné d'ouest en est
+let bounceStart = -Infinity;
 
 let land;
 let flatT = 0;
 let wrapT = 0;
 let centerT = 0;
 let globe = false;
-let transitionFrame;
-let inertiaFrame;
+let transitionStep;
 // Pose du globe à chaque enroulement : la France au centre
 const HOME = [-2.5, -46.5, 0];
 let rotation = [...HOME];
@@ -69,27 +148,35 @@ let angularVelocity = [0, 0];
 let postes = [];
 let showPostes = false;
 let pinsT = 0;
-let pinsFrame;
+let pinsStep;
 let selected = null;                     // poste dont le nom est affiché (un seul à la fois)
 const pinHits = { flat: [], globe: [] }; // épingles dessinées à la dernière image, pour le clic
 let tapStart;
 // Carte déjà dessinée dans chaque tampon : on ne la recalcule que si la vue change (pas pour les épingles)
-const drawn = { flat: "", globe: "" };
+const drawn = { flat: "" };
 let pixelRatio = 1;
-let band = null;                         // bande libre entre le cartouche (et la légende) et les commandes
+let viewWidth = 1, viewHeight = 1;        // taille de la scène en pixels CSS, mise à jour au redimensionnement
+let band = null;                         // bande libre entre le titre et les commandes
+
+/** La carte plane se centre entre le titre, en haut, et les commandes suivies de la question, en bas. */
+function measureBand() {
+  const rect = stage.getBoundingClientRect();
+  band = {
+    top: header.getBoundingClientRect().bottom + Math.min(46, rect.height * .05) - rect.top,
+    bottom: dock.getBoundingClientRect().top - rect.top - 12
+  };
+}
 
 function resize() {
   if (!explainPop.hidden) showExplanation(true);
   const ratio = Math.min(devicePixelRatio || 1, 2);
   const rect = stage.getBoundingClientRect();
-  // La carte plane se centre entre le cartouche du haut (place gardée pour la légende) et les commandes
-  band = sideLayout.matches ? null : {
-    top: header.getBoundingClientRect().bottom - rect.top + 46,
-    bottom: controls.getBoundingClientRect().top - rect.top - 12
-  };
+  viewWidth = rect.width;
+  viewHeight = rect.height;
+  measureBand();
   canvas.width = Math.round(rect.width * ratio);
   canvas.height = Math.round(rect.height * ratio);
-  drawn.flat = drawn.globe = "";
+  drawn.flat = "";
   pixelRatio = ratio;
   flatBuffer.width = globeBuffer.width = 1; // remis à la taille de l'écran au prochain dessin
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -127,8 +214,8 @@ function flatCenterY(height) {
 }
 
 function projectionLayout() {
-  const width = canvas.clientWidth;
-  const height = canvas.clientHeight;
+  const width = viewWidth;
+  const height = viewHeight;
   const planarWidth = 2 * Math.PI + (5.306001713 - 2 * Math.PI) * flatT;
   const planarHeight = 2 * Math.PI + (2.652999475 - 2 * Math.PI) * flatT;
   const flatHeight = band ? Math.min(height * .70, (band.bottom - band.top) * .96) : height * .70;
@@ -148,7 +235,7 @@ function currentProjection() {
   // exactly matches the clipped frontal globe while its pose keeps moving.
   const shapeT = easeCubicInOut(smoothstep(0, .55, wrapT));
   const raw = interpolateRaw(planarRaw(flatT), geoOrthographicRaw, shapeT);
-  const projection = geoProjection(raw).precision(.15);
+  const projection = geoProjection(raw).precision(PRECISION);
   const layout = projectionLayout();
 
   projection
@@ -162,16 +249,43 @@ function currentProjection() {
 function globeProjection() {
   const layout = projectionLayout();
   return geoOrthographic()
-    .precision(.15)
+    .precision(PRECISION)
     .clipAngle(90)
     .scale(layout.scale)
     .translate(layout.translate)
     .rotate(layout.rotate);
 }
 
+/**
+ * Carte plane au repos (sans rotation) : les terres et la graticule (échantillonnée tous les 2,5°)
+ * sont projetées point par point par la projection brute, sans le découpage et le rééchantillonnage
+ * de d3. Seules les quelques terres qui traversent l'antiméridien (Russie, Fidji, Antarctique) passent
+ * encore par d3, qui les coupe au bord de la carte. Même interface que geoPath.
+ */
+function flatPath(target, projection) {
+  const raw = planarRaw(flatT);
+  const { scale, translate: [tx, ty] } = projectionLayout();
+  const trace = (points, close) => {
+    for (let k = 0; k < points.length; k += 2) {
+      const [x, y] = raw(points[k], points[k + 1]);
+      if (k) target.lineTo(tx + scale * x, ty - scale * y);
+      else target.moveTo(tx + scale * x, ty - scale * y);
+    }
+    if (close) target.closePath();
+  };
+  return object => {
+    if (object === land) {
+      for (const ring of flatRings) trace(ring, true);
+      geoPath(projection, target)(landAcross);
+    }
+    else if (object === GRATICULE) for (const line of GRATICULE_RADIANS) trace(line, false);
+    else trace(FLAT_OUTLINE, true);
+  };
+}
+
 function drawLayer(target, projection, alpha, outlineAlpha, paperAlpha = 1) {
   if (alpha <= 0) return;
-  const path = geoPath(projection, target);
+  const path = target === flatContext && wrapT === 0 ? flatPath(target, projection) : geoPath(projection, target);
   target.save();
   target.globalAlpha = alpha;
 
@@ -183,12 +297,19 @@ function drawLayer(target, projection, alpha, outlineAlpha, paperAlpha = 1) {
     target.beginPath();
     path({ type: "Sphere" });
     target.fillStyle = PAPER;
+    // Lueur autour de la carte plane, peinte avec elle dans son tampon (seulement quand la vue change)
+    if (target === flatContext) {
+      target.shadowColor = GLOW;
+      target.shadowBlur = GLOW_BLUR * pixelRatio;
+    }
     target.fill();
+    target.shadowColor = "transparent";
+    target.shadowBlur = 0;
     target.globalAlpha = alpha;
   }
 
   target.beginPath();
-  path(geoGraticule10());
+  path(GRATICULE);
   target.strokeStyle = "rgba(48,57,76,.22)";
   target.lineWidth = .7;
   target.stroke();
@@ -201,6 +322,43 @@ function drawLayer(target, projection, alpha, outlineAlpha, paperAlpha = 1) {
   target.globalAlpha = outlineAlpha;
   target.beginPath();
   path({ type: "Sphere" });
+  target.strokeStyle = "#30394c";
+  target.lineWidth = 1.25;
+  target.stroke();
+  target.restore();
+}
+
+function currentGlobeFrame() {
+  const { scale, translate, rotate } = projectionLayout();
+  return globeFrame(rotate, scale, translate);
+}
+
+/**
+ * Globe : mêmes couches que drawLayer (papier, graticule, terres, contour), tracées par la matrice de
+ * rotation de globeFrame plutôt que par d3, qui découpe et rééchantillonne tout à chaque image.
+ */
+function drawGlobe(target, frame, outlineAlpha) {
+  const { scale, tx, ty } = frame;
+  target.save();
+  target.beginPath();
+  target.arc(tx, ty, scale, 0, 2 * Math.PI);
+  target.fillStyle = PAPER;
+  target.fill();
+
+  target.beginPath();
+  traceGlobeLines(target, GRATICULE_XYZ, frame);
+  target.strokeStyle = "rgba(48,57,76,.22)";
+  target.lineWidth = .7;
+  target.stroke();
+
+  target.beginPath();
+  traceGlobeRings(target, landRings, frame);
+  target.fillStyle = "#4e88b7";
+  target.fill("evenodd");
+
+  target.globalAlpha = outlineAlpha;
+  target.beginPath();
+  target.arc(tx, ty, scale, 0, 2 * Math.PI);
   target.strokeStyle = "#30394c";
   target.lineWidth = 1.25;
   target.stroke();
@@ -260,32 +418,39 @@ const shadowSprite = (() => {
   return sprite;
 })();
 
+/** Épingles sur la carte plane (projection d3) ou sur le globe (frame de globeFrame, face visible seulement). */
 function drawPins(target, projection, frontOnly) {
   const hits = pinHits[frontOnly ? "globe" : "flat"] = [];
   if (pinsT <= 0 || !postes.length) return;
-  const rotate = projection.rotate();
-  const center = [-rotate[0], -rotate[1]];
+  const m = frontOnly && projection.m;
+  const now = performance.now();
   // Épingles plus petites sur petit écran (téléphone), où la carte l'est aussi
-  const size = Math.max(.6, Math.min(1, Math.min(canvas.clientWidth, canvas.clientHeight) / 700));
+  const size = Math.max(.6, Math.min(1, Math.min(viewWidth, viewHeight) / 700));
   target.save();
   for (const poste of postes) {
     // Apparition échelonnée d'ouest en est ; à la disparition, le même balayage en sens inverse
     const local = Math.max(0, Math.min(1, (pinsT - poste.delay * PIN_SWEEP) / (1 - PIN_SWEEP)));
     if (local <= 0) continue;
-    let foreshorten = 1;
+    let foreshorten = 1, x, y;
     if (frontOnly) {
-      const distance = geoDistance(poste.coordinates, center);
-      if (distance > Math.PI / 2 - .02) continue;
+      const [px, py, pz] = poste.xyz;
+      const depth = m[0] * px + m[1] * py + m[2] * pz;   // cosinus de la distance au centre de la vue
+      if (depth < .02) continue;
       // Vers le bord du globe, l'épingle rapetisse comme la surface qu'elle marque
-      foreshorten = Math.max(.35, Math.sqrt(Math.cos(distance)));
+      foreshorten = Math.max(.35, Math.sqrt(depth));
+      x = projection.tx + projection.scale * (m[3] * px + m[4] * py + m[5] * pz);
+      y = projection.ty - projection.scale * (m[6] * px + m[7] * py + m[8] * pz);
+    } else {
+      const point = projection(poste.coordinates);
+      if (!point || !point.every(Number.isFinite)) continue;
+      [x, y] = point;
     }
-    const point = projection(poste.coordinates);
-    if (!point || !point.every(Number.isFinite)) continue;
     const sprite = pinSprite(poste.style);
-    let grow = easeBackOut.overshoot(2.2)(local) * foreshorten * size;
+    let grow = popIn(local) * foreshorten * size;
     const fall = (1 - easeCubicInOut(local)) * 16 * size;
-    const [x, y] = point;
     if (poste === selected) grow *= 1.3;
+    const bounce = (now - bounceStart - poste.delay * BOUNCE * .6) / BOUNCE;
+    if (bounce > 0 && bounce < 1) grow *= 1 + .55 * Math.sin(bounce * Math.PI * 2.5) * (1 - bounce) ** 2;
 
     target.globalAlpha = Math.min(1, local * 2.5);
     const shadow = foreshorten * size;
@@ -312,15 +477,19 @@ const TYPE_LABEL = {
 function selectPoste(poste) {
   selected = poste;
   if (poste) {
-    label.href = poste.link;
+    // Le lien vers le site du poste n'apparaît qu'après la victoire
+    const linkText = label.querySelector(".label-link");
+    linkText.hidden = !won;
+    if (won) label.href = poste.link;
+    else label.removeAttribute("href");
     // Les postes sans site dans reseau_mae.xlsx renvoient à l'annuaire de France Diplomatie
-    label.querySelector(".label-link").textContent =
+    linkText.textContent =
       poste.link.includes("/annuaire-et-contacts") ? "annuaire France Diplomatie ↗" : "site du poste ↗";
     label.querySelector(".label-name").textContent = poste.name;
     label.querySelector(".label-meta").textContent =
       `${TYPE_LABEL[poste.type]}${poste.country && poste.country !== poste.name ? ` · ${poste.country}` : ""}`;
   }
-  draw();
+  requestDraw();
 }
 
 /** Place l'étiquette au-dessus de l'épingle choisie ; la masque si l'épingle n'est pas visible (face cachée du globe). */
@@ -329,7 +498,7 @@ function placeLabel() {
   label.hidden = !hit;
   if (!hit) return;
   const margin = 12, half = label.offsetWidth / 2;
-  const x = Math.max(margin + half, Math.min(canvas.clientWidth - margin - half, hit.x));
+  const x = Math.max(margin + half, Math.min(viewWidth - margin - half, hit.x));
   label.style.transform = `translate(${x}px, ${hit.tip - hit.height - 8}px) translate(-50%, -100%)`;
   label.style.setProperty("--arrow", `${hit.x - x}px`);
 }
@@ -351,17 +520,16 @@ function pinAt(clientX, clientY, pointerType) {
 }
 
 function animatePins(target) {
-  cancelAnimationFrame(pinsFrame);
+  animations.delete(pinsStep);
   const start = pinsT;
   const begin = performance.now();
   const duration = reducedMotion.matches ? 0 : PIN_DURATION * Math.abs(target - start) * (target ? 1 : .6);
   const frame = now => {
-    const progress = duration ? Math.min(1, (now - begin) / duration) : 1;
+    const progress = duration ? Math.max(0, Math.min(1, (now - begin) / duration)) : 1;
     pinsT = start + (target - start) * progress;
-    draw();
-    if (progress < 1) pinsFrame = requestAnimationFrame(frame);
+    return progress < 1;
   };
-  pinsFrame = requestAnimationFrame(frame);
+  pinsStep = animate(frame);
 }
 
 /**
@@ -374,26 +542,29 @@ function sizeBuffer(buffer, target, needed) {
   buffer.width = width;
   buffer.height = height;
   target.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  drawn[buffer === flatBuffer ? "flat" : "globe"] = "";
+  if (buffer === flatBuffer) drawn.flat = "";
 }
 
 function clearBuffer(target) {
-  target.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+  target.clearRect(0, 0, viewWidth, viewHeight);
 }
 
 /**
- * The celestial sphere, on its own canvas behind the map: wider than the screen, same centre and same
- * rotation as the globe. Blue radial gradient, stars of its front hemisphere faded towards the limb.
- * On the flat map the rotation is zero, so the sky is a still image: it is only redrawn when it moves.
+ * The celestial sphere, on its own canvas behind the map: a big sphere around the Earth, same centre and
+ * same rotation as the globe, so the two always turn together as one solid body. The camera sits inside
+ * it and sees its far side in perspective, behind the Earth: those stars move the opposite way to the
+ * globe's face, and the bigger the sphere, the faster they sweep past (the camera orbits the Earth).
+ * On the flat map the rotation is still, so the sky is a still image: it is only redrawn when it moves.
  */
+const SKY_SIZE = 3;                       // rayon de la sphère des étoiles / distance caméra–centre de la Terre (> 1)
+const SKY_FOCAL = .9;                     // focale de la caméra / demi-diagonale de l'écran (plus court = plus grand angle)
 let skyKey = "";
 const skyBackground = document.createElement("canvas");
 let skyShift = 0;
 function drawSky() {
   const layout = projectionLayout();
-  const width = skyCanvas.clientWidth, height = skyCanvas.clientHeight;
+  const width = viewWidth, height = viewHeight;
   const [x, y] = layout.translate;
-  const radius = Math.hypot(width, height) / 2 * CELESTIAL;
   const key = [width, height, x, y, ...layout.rotate].map(n => n.toFixed(2)).join();
   if (key === skyKey) return;
   skyKey = key;
@@ -401,17 +572,19 @@ function drawSky() {
   skyContext.globalAlpha = 1;
   skyContext.drawImage(skyBackground, 0, y - height / 2 - skyShift, width, height + 2 * skyShift);
   skyContext.globalCompositeOperation = "lighter";
-  // Projection orthographique faite à la main (même rotation que le globe) : un seul calcul par étoile
+  // Perspective faite à la main : caméra à distance 1 du centre, regard vers le centre, sphère de rayon SKY_SIZE
+  const focal = SKY_FOCAL * Math.hypot(width, height) / 2;
   const rotate = geoRotation(layout.rotate);
   const toRadians = Math.PI / 180;
   for (const star of STARS) {
     const [lambda, phi] = rotate(star.coordinates).map(angle => angle * toRadians);
-    const facing = Math.cos(phi) * Math.cos(lambda);
-    if (facing <= 0) continue;
-    const sx = x + radius * Math.cos(phi) * Math.sin(lambda), sy = y - radius * Math.sin(phi);
+    const depth = 1 - SKY_SIZE * Math.cos(phi) * Math.cos(lambda);
+    if (depth < .05) continue;
+    const zoomed = focal * SKY_SIZE / depth;
+    const sx = x + zoomed * Math.cos(phi) * Math.sin(lambda), sy = y - zoomed * Math.sin(phi);
     if (sx < -20 || sy < -20 || sx > width + 20 || sy > height + 20) continue;
     const { canvas: sprite, box } = starSprite[Math.min(STAR_LEVELS - 1, Math.floor(star.m * STAR_LEVELS))];
-    skyContext.globalAlpha = smoothstep(0, .3, facing);
+    skyContext.globalAlpha = smoothstep(.2, .7, depth / (1 + SKY_SIZE));
     skyContext.drawImage(sprite, sx - box / 2, sy - box / 2, box, box);
   }
 }
@@ -438,19 +611,20 @@ function draw() {
   const crossfade = globeReveal > 0 && globeReveal < 1;
   const view = [canvas.width, canvas.height, flatT, wrapT, centerT, zoom, ...rotation].join();
   sizeBuffer(flatBuffer, flatContext, flatVisible);
-  sizeBuffer(globeBuffer, globeContext, globeReveal > 0);
+  // Le tampon du globe ne sert qu'au fondu ; ensuite le globe, peu coûteux à tracer, est dessiné
+  // directement à l'écran (une copie plein écran de moins par image pendant qu'il tourne)
+  sizeBuffer(globeBuffer, globeContext, crossfade);
   const flatProjection = flatVisible && currentProjection();
-  const globeView = globeReveal > 0 && globeProjection();
+  const globeView = globeReveal > 0 && currentGlobeFrame();
   if (flatVisible && drawn.flat !== view) {
     clearBuffer(flatContext);
     drawLayer(flatContext, currentProjection(), 1, flatOutline, flatPaper);
     drawn.flat = view;
   }
-  if (globeReveal > 0 && (drawn.globe !== view || crossfade)) {
+  if (crossfade) {
     clearBuffer(globeContext);
-    drawLayer(globeContext, globeProjection(), 1, globeOutline);
-    if (crossfade) drawPins(globeContext, globeView, true);
-    drawn.globe = crossfade ? "" : view;
+    drawGlobe(globeContext, globeView, globeOutline);
+    drawPins(globeContext, globeView, true);
   }
 
   context.save();
@@ -470,30 +644,55 @@ function draw() {
     context.save();
     context.setTransform(1, 0, 0, 1, 0, 0);
   }
-  if (globeReveal > 0) {
+  context.restore();
+  if (globeReveal > 0) drawGlobeHalo(globeReveal);
+  if (crossfade) {
+    context.save();
+    context.setTransform(1, 0, 0, 1, 0, 0);
     context.globalAlpha = globeReveal;
     context.drawImage(globeBuffer, 0, 0);
+    context.restore();
+  } else if (globeReveal === 1) {
+    drawGlobe(context, globeView, globeOutline);
+    drawPins(context, globeView, true);
   }
-  context.restore();
-  if (globeReveal === 1) drawPins(context, globeView, true);
   placeLabel();
 }
 
-// Pointer and wheel events can fire several times per displayed frame:
-// coalesce them into a single redraw.
+/**
+ * Une seule boucle d'animation : chaque animation en cours (transition, épingles, inertie, rotation
+ * gagnée) avance d'un pas, puis l'image est dessinée une seule fois. Les événements du pointeur et
+ * de la molette, qui arrivent parfois plusieurs fois par image, ne demandent qu'un dessin.
+ */
+const animations = new Set();
+let loopFrame = 0;
 let drawPending = false;
+function wake() {
+  if (!loopFrame) loopFrame = requestAnimationFrame(loop);
+}
+function loop(now) {
+  loopFrame = 0;
+  if (!animations.size && !drawPending) return;
+  for (const step of [...animations]) if (!step(now)) animations.delete(step);
+  drawPending = false;
+  draw();
+  if (animations.size) wake();
+}
+/** Ajoute une animation : step(now) renvoie false quand elle est finie. */
+function animate(step) {
+  animations.add(step);
+  wake();
+  return step;
+}
 function requestDraw() {
-  if (drawPending) return;
   drawPending = true;
-  requestAnimationFrame(() => {
-    drawPending = false;
-    draw();
-  });
+  wake();
 }
 
+let inertiaStep;
 function stopInertia() {
-  cancelAnimationFrame(inertiaFrame);
-  inertiaFrame = undefined;
+  animations.delete(inertiaStep);
+  inertiaStep = undefined;
 }
 
 function startInertia() {
@@ -508,15 +707,15 @@ function startInertia() {
     const damping = Math.exp(-.0048 * elapsed);
     angularVelocity[0] *= damping;
     angularVelocity[1] *= damping;
-    draw();
-    if (globe && Math.hypot(...angularVelocity) > .001)
-      inertiaFrame = requestAnimationFrame(tick);
+    const going = globe && Math.hypot(...angularVelocity) > .001;
+    if (!going) inertiaStep = undefined;
+    return going;
   };
-  inertiaFrame = requestAnimationFrame(tick);
+  inertiaStep = animate(tick);
 }
 
 function animateWrap(target) {
-  cancelAnimationFrame(transitionFrame);
+  animations.delete(transitionStep);
   stopInertia();
   const startWrap = wrapT;
   const startCenter = centerT;
@@ -527,7 +726,7 @@ function animateWrap(target) {
   const duration = reducedMotion.matches ? 0 : 1650;
 
   const frame = now => {
-    const progress = duration ? Math.min(1, (now - begin) / duration) : 1;
+    const progress = duration ? Math.max(0, Math.min(1, (now - begin) / duration)) : 1;
     if (target === 1) {
       // Recenter first, then continuously bend the full map into a globe.
       centerT = startCenter + (1 - startCenter) * easeCubicInOut(Math.min(1, progress / .2));
@@ -543,10 +742,9 @@ function animateWrap(target) {
       const settle = Math.max(0, (progress - .84) / .16);
       centerT = startCenter * (1 - easeCubicInOut(settle));
     }
-    draw();
-    if (progress < 1) transitionFrame = requestAnimationFrame(frame);
+    return progress < 1;
   };
-  transitionFrame = requestAnimationFrame(frame);
+  transitionStep = animate(frame);
 }
 
 slider.addEventListener("input", () => {
@@ -556,24 +754,30 @@ slider.addEventListener("input", () => {
     globe = false;
     stage.classList.remove("globe");
     wrapButton.setAttribute("aria-pressed", "false");
-    wrapButton.querySelector(".button-label").textContent = "enrouler le globe";
+    wrapButton.querySelector(".button-label").textContent = "globe";
     animateWrap(0);
-  } else draw();
+  } else requestDraw();
 });
 
 wrapButton.addEventListener("click", () => {
   globe = !globe;
+  // Le curseur de projection disparaît sur le globe ; la carte se déroule ensuite en Eckert IV
+  if (!globe) {
+    flatT = 1;
+    slider.value = 100;
+    value.value = "100 %";
+  }
   stage.classList.toggle("globe", globe);
+  if (!globe) measureBand(); // le curseur revenu, les commandes ont repris leur hauteur
   wrapButton.setAttribute("aria-pressed", String(globe));
-  wrapButton.querySelector(".button-label").textContent = globe ? "dérouler la carte" : "enrouler le globe";
+  wrapButton.querySelector(".button-label").textContent = globe ? "carte" : "globe";
   animateWrap(globe ? 1 : 0);
 });
 
 postesButton.addEventListener("click", () => {
   showPostes = !showPostes;
   postesButton.setAttribute("aria-pressed", String(showPostes));
-  postesButton.querySelector(".button-label").textContent = showPostes ? "cacher les postes" : "afficher les postes";
-  legend.hidden = !showPostes;
+  postesButton.querySelector(".button-label").textContent = showPostes ? "cacher le réseau diplomatique" : "découvrez le réseau diplomatique";
   if (!showPostes) selected = null;
   animatePins(showPostes ? 1 : 0);
 });
@@ -587,15 +791,46 @@ document.addEventListener("pointerdown", event => {
 
 function showExplanation(open) {
   explainPop.hidden = !open;
-  // Sur petit écran, le texte défile plutôt que de sortir par le haut
-  if (open) explainPop.style.maxHeight = `${controls.getBoundingClientRect().top - 24}px`;
+  // Sur petit écran, le texte défile plutôt que de passer sous le titre et la question
+  if (open) explainPop.style.maxHeight = `${controls.getBoundingClientRect().top - header.parentElement.getBoundingClientRect().bottom - 24}px`;
   explainButton.setAttribute("aria-expanded", String(open));
   explainButton.setAttribute("aria-pressed", String(open));
 }
 
+/** Lieu [longitude, latitude] sous le pointeur, sur la carte plane ou le globe ; null ailleurs ou en transition. */
+function pointerToGeo(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const px = clientX - rect.left, py = clientY - rect.top;
+  const { scale, translate: [x, y] } = projectionLayout();
+  if (wrapT === 0) {
+    const point = planarInvert(flatT)((px - x) / scale, (y - py) / scale);
+    return point && point.map(angle => angle * 180 / Math.PI);
+  }
+  if (wrapT === 1 && Math.hypot(px - x, py - y) <= scale) return globeProjection().invert([px, py]);
+  return null;
+}
+
+/** Terres entières d'une réponse (Australie…) : les polygones de la carte qui contiennent ses points repères. */
+let answerLands;
+function landsOf(question) {
+  if (!question.lands || !land) return [];
+  const polygons = land.features.flatMap(({ geometry }) => geometry.type === "Polygon" ? [geometry.coordinates]
+    : geometry.type === "MultiPolygon" ? geometry.coordinates : [])
+    .map(coordinates => ({ type: "Polygon", coordinates }));
+  return polygons.filter(polygon => Object.values(question.lands).some(seed => geoContains(polygon, seed)));
+}
+
+function inZone(place) {
+  if (quiz.sea && land && !geoContains(land, place)) return true;
+  if (!answerLands && land) answerLands = landsOf(quiz);
+  if (answerLands?.some(polygon => geoContains(polygon, place))) return true;
+  return Object.values(quiz.places).some(center => geoDistance(place, center) <= ZONE);
+}
+
 /**
  * Bonne réponse : les commandes et la question s'effacent, la carte s'enroule en globe qui tourne
- * lentement dans une lueur, « Gagné ! » s'affiche 2 s, puis plus aucune interaction.
+ * lentement dans une lueur, « Gagné ! » s'affiche 2 s. Après 3 s, le joueur reprend la main sur le
+ * globe (le faire tourner, zoomer, ouvrir les postes et leur site) ; la rotation reprend s'il le lâche.
  */
 function win() {
   won = true;
@@ -616,14 +851,45 @@ function win() {
   animateWrap(1);
   let previous = performance.now();
   const start = previous + (reducedMotion.matches ? 0 : 1650);
+  freedAt = previous + 3000;
+  // Une fois le globe arrivé, les épingles apparaissent, ou rebondissent si elles étaient déjà là
+  setTimeout(() => {
+    if (!postes.length) return;
+    if (showPostes && pinsT >= 1) bounceStart = performance.now();
+    else {
+      showPostes = true;
+      animatePins(1);
+    }
+  }, reducedMotion.matches ? 0 : 1650);
+  setTimeout(() => {
+    stage.classList.add("won-free");
+    label.inert = false;
+  }, 3000);
   const spin = now => {
-    if (!reducedMotion.matches && now > start)
-      rotation[0] += SPIN * smoothstep(start, start + 1200, now) * Math.min(32, now - previous);
+    // Arrêtée tant que le joueur tient ou lance le globe, la rotation repart doucement ensuite
+    if (dragging || inertiaStep) touchedAt = now;
+    const resume = Math.max(start, touchedAt + PAUSE_SPIN);
+    if (!reducedMotion.matches && now > resume)
+      rotation[0] += SPIN * smoothstep(resume, resume + 1200, now) * Math.min(32, now - previous);
     previous = now;
-    draw();
-    requestAnimationFrame(spin);
+    return true;
   };
-  requestAnimationFrame(spin);
+  animate(spin);
+}
+
+/** Lueur bleutée autour du globe (un dégradé, bien moins coûteux qu'un flou). */
+function drawGlobeHalo(alpha) {
+  const { scale, translate: [x, y] } = projectionLayout();
+  const halo = context.createRadialGradient(x, y, scale * .98, x, y, scale + GLOW_BLUR);
+  halo.addColorStop(0, GLOW);
+  halo.addColorStop(1, "rgba(200,214,255,0)");
+  context.save();
+  context.globalAlpha = alpha;
+  context.fillStyle = halo;
+  context.beginPath();
+  context.arc(x, y, scale + GLOW_BLUR, 0, 2 * Math.PI);
+  context.fill();
+  context.restore();
 }
 
 /** Lueur pulsante autour du globe gagné. */
@@ -645,6 +911,7 @@ function drawWinGlow() {
 canvas.addEventListener("pointerdown", event => {
   // Un clic (sans glisser) affiche le nom du poste touché, ou referme l'étiquette ouverte
   tapStart = { x: event.clientX, y: event.clientY, time: performance.now() };
+  if (won && performance.now() < freedAt) return;
   if (!globe) return;
   stopInertia();
   dragging = true;
@@ -677,14 +944,16 @@ canvas.addEventListener("pointerup", event => {
   releaseGlobe();
   const tap = tapStart;
   tapStart = undefined;
-  if (!tap || !showPostes || pinsT < 1) return;
+  if (!tap || (won && performance.now() < freedAt)) return;
   if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 6 || performance.now() - tap.time > 600) return;
   angularVelocity = [0, 0];
   stopInertia();
+  const poste = showPostes && pinsT >= 1 ? pinAt(event.clientX, event.clientY, event.pointerType) : null;
+  // Toucher une épingle vaut son lieu ; sinon, le lieu de la carte sous le doigt
+  const place = poste ? poste.coordinates : pointerToGeo(event.clientX, event.clientY);
+  if (!won && place && inZone(place)) return win();
   // Recliquer l'épingle déjà ouverte referme son étiquette
-  const poste = pinAt(event.clientX, event.clientY, event.pointerType);
-  if (poste?.name === quiz.answer) return win();
-  selectPoste(poste === selected ? null : poste);
+  if (showPostes && pinsT >= 1) selectPoste(poste === selected ? null : poste);
 });
 canvas.addEventListener("pointermove", event => {
   // Curseur main au-dessus d'une épingle (souris)
@@ -708,6 +977,12 @@ fetch("assets/world-lowres.json")
   .then(world => {
     // Les terres d'un seul tenant : deux fois moins de points que les 177 pays, même remplissage
     land = feature(world, world.objects.land);
+    const polygons = land.features.flatMap(({ geometry }) => geometry.type === "Polygon" ? [geometry.coordinates]
+      : geometry.type === "MultiPolygon" ? geometry.coordinates : []);
+    landRings = polygons.flatMap(polygon => polygon.map((ring, i) => ({ xyz: toCartesian(ring), hole: i > 0 })));
+    const across = polygon => polygon.some(ring => ring.some((point, k) => k && Math.abs(point[0] - ring[k - 1][0]) > 180));
+    flatRings = polygons.filter(polygon => !across(polygon)).flat().map(inRadians);
+    landAcross = { type: "MultiPolygon", coordinates: polygons.filter(across) };
     resize();
   })
   .catch(() => document.querySelector(".message").textContent = "carte indisponible");
@@ -725,13 +1000,55 @@ fetch("assets/postes.json")
       .map(p => ({
         ...p,
         style: p.type === "consulat" ? "consulat" : "ambassade",
+        xyz: toCartesian([p.coordinates]),
         delay: (p.coordinates[0] - west) / (east - west || 1)
       }))
       // Consulats sous les ambassades, et du nord au sud pour que les épingles du bas recouvrent celles du haut
       .sort((a, b) => (a.style === b.style ? 0 : a.style === "consulat" ? -1 : 1) || b.coordinates[1] - a.coordinates[1]);
-    legend.textContent = quiz.question;
     postesButton.disabled = false;
   })
   .catch(() => postesButton.remove());
+
+legend.textContent = quiz.question;
+/**
+ * Vœux enregistrés, lus seulement sur demande : un appui lance la lecture, le second l'arrête et revient
+ * au début. Le fichier n'est téléchargé qu'au premier appui ; s'il ne peut pas être lu, les boutons disparaissent.
+ */
+const listenButtons = [document.querySelector("#listen"), document.querySelector("#listenQuote")];
+const voiceover = new Audio();
+voiceover.preload = "none";
+
+function setListening(on) {
+  for (const button of listenButtons) {
+    button.setAttribute("aria-pressed", String(on));
+    const text = on ? "Arrêter la lecture" : "Écouter les vœux";
+    button.setAttribute("aria-label", text);
+    button.title = text;
+  }
+}
+
+function stopVoiceover() {
+  voiceover.pause();
+  if (voiceover.src) voiceover.currentTime = 0;
+  setListening(false);
+}
+
+function toggleVoiceover() {
+  if (!voiceover.paused) return stopVoiceover();
+  if (!voiceover.src) voiceover.src = "assets/voeux-2027.mp3";
+  setListening(true);
+  voiceover.play().catch(stopVoiceover);
+}
+
+voiceover.addEventListener("ended", stopVoiceover);
+voiceover.addEventListener("error", () => {
+  stopVoiceover();
+  for (const button of listenButtons) button.hidden = true;
+});
+for (const button of listenButtons) {
+  button.hidden = false;
+  button.addEventListener("click", toggleVoiceover);
+}
+addEventListener("pagehide", stopVoiceover);
 
 new ResizeObserver(resize).observe(stage);
