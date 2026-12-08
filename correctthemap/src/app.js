@@ -1,5 +1,5 @@
 import { geoContains, geoDistance, geoGraticule10, geoOrthographic, geoOrthographicRaw, geoPath, geoProjection, geoRotation } from "d3-geo";
-import { easeBackOut, easeCubicInOut } from "d3-ease";
+import { easeBackOut, easeCubicInOut, easeCubicOut } from "d3-ease";
 import { feature } from "topojson-client";
 import { globeFrame, interpolateRaw, planarInvert, planarRaw, toCartesian, traceGlobeLines, traceGlobeRings } from "./projection-math.js";
 import { celestialStars, STAR_LEVELS, starSprites } from "./sky.js";
@@ -18,6 +18,8 @@ const wonBanner = document.querySelector("#won");
 const label = document.querySelector("#posteLabel");
 const header = document.querySelector(".greeting");
 const controls = document.querySelector(".controls");
+const fader = document.querySelector("#fader");
+const greetingText = document.querySelector(".greeting-text");
 const dock = document.querySelector(".dock");     // commandes et question, en bas
 const context = canvas.getContext("2d");
 const flatBuffer = document.createElement("canvas");
@@ -134,7 +136,6 @@ let bounceStart = -Infinity;
 let land;
 let flatT = 0;
 let wrapT = 0;
-let centerT = 0;
 let globe = false;
 let transitionStep;
 // Pose du globe à chaque enroulement : la France au centre
@@ -165,10 +166,19 @@ function measureBand() {
     top: header.getBoundingClientRect().bottom + Math.min(46, rect.height * .05) - rect.top,
     bottom: dock.getBoundingClientRect().top - rect.top - 12
   };
+  // Le curseur géant occupe la bande libre, sur la largeur de la carte en Eckert IV
+  fader.style.top = `${band.top}px`;
+  fader.style.height = `${band.bottom - band.top}px`;
+  fader.style.width = `${FADER_WIDTH * 100}%`;
 }
+const FADER_WIDTH = .86;                  // largeur du curseur géant / largeur de la scène
+const FLAT_FILL = .86;                    // hauteur de la carte plane / bande libre (le curseur géant dépasse)
+let faderState = "";
 
 function resize() {
   if (!explainPop.hidden) showExplanation(true);
+  // Les commandes font toujours 90 % de la largeur du titre
+  stage.style.setProperty("--title-w", `${greetingText.getBoundingClientRect().width}px`);
   const ratio = Math.min(devicePixelRatio || 1, 2);
   const rect = stage.getBoundingClientRect();
   viewWidth = rect.width;
@@ -213,19 +223,20 @@ function flatCenterY(height) {
   return band ? (band.top + band.bottom) / 2 : height / 2 - Math.min(28, height * .035);
 }
 
+const GLOBE_SIZE = .35;                   // rayon du globe / plus petit côté de l'écran (il passe derrière le titre)
 function projectionLayout() {
   const width = viewWidth;
   const height = viewHeight;
   const planarWidth = 2 * Math.PI + (5.306001713 - 2 * Math.PI) * flatT;
   const planarHeight = 2 * Math.PI + (2.652999475 - 2 * Math.PI) * flatT;
-  const flatHeight = band ? Math.min(height * .70, (band.bottom - band.top) * .96) : height * .70;
+  const flatHeight = band ? Math.min(height * .70, (band.bottom - band.top) * FLAT_FILL) : height * .70;
   const flatY = flatCenterY(height);
   const planeScale = Math.min(width * .86 / planarWidth, flatHeight / planarHeight);
-  const globeScale = Math.min(width, height) * .39 * zoom;
+  const globeScale = Math.min(width, height) * GLOBE_SIZE * zoom;
   const poseT = easeCubicInOut(smoothstep(0, 1, wrapT));
   return {
     scale: planeScale + (globeScale - planeScale) * poseT,
-    translate: [width / 2, flatY + (height / 2 - flatY) * centerT],
+    translate: [width / 2, flatY],          // le globe reste à la hauteur de la carte : aucun décalage vertical
     rotate: rotation.map(component => component * poseT)
   };
 }
@@ -593,6 +604,13 @@ function draw() {
   if (!land) return;
   drawSky();
   const flatOutline = 1 - smoothstep(0, .22, wrapT);
+  const faderNow = `${flatT.toFixed(4)} ${flatOutline.toFixed(3)}`;
+  if (faderNow !== faderState) {
+    faderState = faderNow;
+    fader.style.setProperty("--t", flatT);
+    fader.style.opacity = flatOutline;
+    fader.style.visibility = flatOutline > 0 ? "" : "hidden";
+  }
   const globeReveal = smoothstep(.55, .70, wrapT);
   const globeOutline = globeReveal;
   const flatPaper = 1 - smoothstep(.04, .3, wrapT);
@@ -609,7 +627,7 @@ function draw() {
   // crossfade, the globe's pins go inside its buffer to fade with it.
   const flatVisible = globeReveal < 1;
   const crossfade = globeReveal > 0 && globeReveal < 1;
-  const view = [canvas.width, canvas.height, flatT, wrapT, centerT, zoom, ...rotation].join();
+  const view = [canvas.width, canvas.height, flatT, wrapT, zoom, ...rotation].join();
   sizeBuffer(flatBuffer, flatContext, flatVisible);
   // Le tampon du globe ne sert qu'au fondu ; ensuite le globe, peu coûteux à tracer, est dessiné
   // directement à l'écran (une copie plein écran de moins par image pendant qu'il tourne)
@@ -718,7 +736,6 @@ function animateWrap(target) {
   animations.delete(transitionStep);
   stopInertia();
   const startWrap = wrapT;
-  const startCenter = centerT;
   // En s'enroulant, le globe revient à sa pose de départ par le plus court chemin
   const startRotation = rotation.map((angle, i) => HOME[i] + ((angle - HOME[i]) % 360 + 540) % 360 - 180);
   const startZoom = zoom;
@@ -728,27 +745,28 @@ function animateWrap(target) {
   const frame = now => {
     const progress = duration ? Math.max(0, Math.min(1, (now - begin) / duration)) : 1;
     if (target === 1) {
-      // Recenter first, then continuously bend the full map into a globe.
-      centerT = startCenter + (1 - startCenter) * easeCubicInOut(Math.min(1, progress / .2));
-      const fold = Math.max(0, (progress - .12) / .88);
-      wrapT = startWrap + (1 - startWrap) * easeCubicInOut(fold);
+      // La carte entière se courbe en globe dès le clic (le curseur géant s'efface en même temps, en CSS)
+      // Départ rapide : la forme et la pose ont déjà leurs propres lissages, un second ralenti au départ
+      // donnait un temps mort visible après le clic
+      wrapT = startWrap + (1 - startWrap) * easeCubicOut(progress);
       const home = easeCubicInOut(progress);
       rotation = startRotation.map((angle, i) => angle + (HOME[i] - angle) * home);
       zoom = startZoom + (1 - startZoom) * home;
     } else {
-      // Reveal the rear hemisphere while flattening, then restore the resting
-      // offset after the map is fully unfolded.
-      wrapT = startWrap * (1 - easeCubicInOut(Math.min(1, progress / .9)));
-      const settle = Math.max(0, (progress - .84) / .16);
-      centerT = startCenter * (1 - easeCubicInOut(settle));
+      // Reveal the rear hemisphere while flattening.
+      wrapT = startWrap * (1 - easeCubicOut(Math.min(1, progress / .9)));
     }
     return progress < 1;
   };
   transitionStep = animate(frame);
 }
 
-slider.addEventListener("input", () => {
-  flatT = Number(slider.value) / 100;
+slider.addEventListener("input", () => setProjection(Number(slider.value) / 100));
+
+/** Projection de la carte plane (0 Mercator, 1 Eckert IV), depuis le curseur des commandes ou le curseur géant. */
+function setProjection(t) {
+  flatT = t;
+  slider.value = Math.round(t * 100);
   value.value = `${slider.value} %`;
   if (globe) {
     globe = false;
@@ -757,7 +775,7 @@ slider.addEventListener("input", () => {
     wrapButton.querySelector(".button-label").textContent = "globe";
     animateWrap(0);
   } else requestDraw();
-});
+}
 
 wrapButton.addEventListener("click", () => {
   globe = !globe;
@@ -912,7 +930,12 @@ canvas.addEventListener("pointerdown", event => {
   // Un clic (sans glisser) affiche le nom du poste touché, ou referme l'étiquette ouverte
   tapStart = { x: event.clientX, y: event.clientY, time: performance.now() };
   if (won && performance.now() < freedAt) return;
-  if (!globe) return;
+  if (!globe) {
+    // Sur la carte plane, glisser horizontalement fait coulisser le curseur géant
+    faderDrag = { x: event.clientX, t: flatT };
+    canvas.setPointerCapture(event.pointerId);
+    return;
+  }
   stopInertia();
   dragging = true;
   lastPointer = [event.clientX, event.clientY];
@@ -921,7 +944,14 @@ canvas.addEventListener("pointerdown", event => {
   canvas.setPointerCapture(event.pointerId);
 });
 
+let faderDrag = null;
 canvas.addEventListener("pointermove", event => {
+  if (faderDrag && !globe) {
+    const dx = event.clientX - faderDrag.x;
+    if (Math.abs(dx) < 6 && tapStart) return; // un simple toucher reste un clic
+    setProjection(Math.max(0, Math.min(1, faderDrag.t + dx / (viewWidth * FADER_WIDTH))));
+    return;
+  }
   if (!dragging || !globe) return;
   const next = [event.clientX, event.clientY];
   const now = performance.now();
@@ -941,6 +971,7 @@ function releaseGlobe() {
   startInertia();
 }
 canvas.addEventListener("pointerup", event => {
+  faderDrag = null;
   releaseGlobe();
   const tap = tapStart;
   tapStart = undefined;
@@ -960,7 +991,7 @@ canvas.addEventListener("pointermove", event => {
   if (dragging || event.pointerType !== "mouse" || !showPostes) return;
   canvas.classList.toggle("over-pin", Boolean(pinAt(event.clientX, event.clientY, "mouse")));
 });
-canvas.addEventListener("pointercancel", releaseGlobe);
+canvas.addEventListener("pointercancel", () => { faderDrag = null; releaseGlobe(); });
 
 canvas.addEventListener("wheel", event => {
   if (!globe) return;
@@ -1014,7 +1045,7 @@ legend.textContent = quiz.question;
  * Vœux enregistrés, lus seulement sur demande : un appui lance la lecture, le second l'arrête et revient
  * au début. Le fichier n'est téléchargé qu'au premier appui ; s'il ne peut pas être lu, les boutons disparaissent.
  */
-const listenButtons = [document.querySelector("#listen"), document.querySelector("#listenQuote")];
+const listenButtons = [document.querySelector("#listen")];
 const voiceover = new Audio();
 voiceover.preload = "none";
 
@@ -1052,3 +1083,4 @@ for (const button of listenButtons) {
 addEventListener("pagehide", stopVoiceover);
 
 new ResizeObserver(resize).observe(stage);
+document.fonts?.ready.then(() => land && resize());
