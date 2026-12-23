@@ -299,3 +299,15 @@ coupées sous l'écran.
 - En globe, le curseur de projection est masqué (`.stage.globe .slider-row`) ; « dérouler la carte »
   ramène la carte en Eckert IV à 100 % et remesure la bande libre (`measureBand`).
 - Bouton « afficher / cacher le réseau diplomatique » (au lieu de « les postes »).
+
+## Adresse, question, citation, rotation (décembre 2026)
+
+- Adresse courte https://maximej.github.io/voeux-2027/correctthemap/ : le build écrit aussi
+  `correctthemap/index.html`, copie de la page avec `<base href="docs/">` (tout se charge depuis
+  `docs/`). L'ancienne adresse `…/correctthemap/docs/` marche toujours. Ne pas modifier ce fichier
+  à la main : il est régénéré par `npm run build`.
+- La question (`.quiz`) a la largeur de son texte (au plus la largeur de l'écran moins 24 px).
+- Citation finale : retour à la ligne entre les deux phrases, date « 4 septembre 2026 ».
+- Globe : rotation lente permanente (`IDLE_SPIN` = `SPIN` × 0,3) jusqu'à la victoire ; elle attend la
+  fin de l'enroulement, s'arrête quand on tient ou lance le globe et repart 2 s après (`IDLE_PAUSE`).
+  Désactivée si le système demande moins d'animations.

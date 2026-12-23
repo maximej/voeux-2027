@@ -55,3 +55,6 @@ await Promise.all([
     writeFile(resolve(out, "assets/postes.json"), JSON.stringify(postes)))
 ]);
 await cp(out, pages, { recursive: true });
+// Adresse courte …/voeux-2027/correctthemap/ : la même page, qui charge tout depuis docs/
+const page = await readFile(resolve(out, "index.html"), "utf8");
+await writeFile(resolve(root, "index.html"), page.replace("<head>", '<head>\n  <base href="docs/">'));

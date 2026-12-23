@@ -121,6 +121,8 @@ const PAUSE_SPIN = 4000;                  // après une prise en main, le globe 
 let freedAt = Infinity;                   // la main revient au joueur 3 s après la victoire
 let touchedAt = -Infinity;
 const SPIN = .006;                        // rotation du globe gagné (degrés par ms)
+const IDLE_SPIN = SPIN * .3;              // rotation lente du globe avant la victoire
+const IDLE_PAUSE = 2000;                  // lâché, le globe reprend sa rotation lente après ce délai (ms)
 let won = false;
 
 // Épingles des postes (ambassades et consulats), dessinées en pixels écran quelle que soit l'échelle
@@ -732,6 +734,26 @@ function startInertia() {
   inertiaStep = animate(tick);
 }
 
+/**
+ * Rotation lente du globe tant que le jeu n'est pas gagné : elle attend la fin de l'enroulement,
+ * s'arrête quand le joueur tient ou lance le globe, puis repart doucement.
+ */
+let idleSpin;
+function startIdleSpin() {
+  if (idleSpin || reducedMotion.matches) return;
+  let previous = performance.now();
+  let heldAt = previous - IDLE_PAUSE;
+  idleSpin = animate(now => {
+    if (!globe || won) return idleSpin = undefined, false;
+    if (dragging || inertiaStep) heldAt = now;
+    else if (animations.has(transitionStep)) heldAt = now - IDLE_PAUSE;
+    const resume = heldAt + IDLE_PAUSE;
+    if (now > resume) rotation[0] += IDLE_SPIN * smoothstep(resume, resume + 1200, now) * Math.min(32, now - previous);
+    previous = now;
+    return true;
+  });
+}
+
 function animateWrap(target) {
   animations.delete(transitionStep);
   stopInertia();
@@ -749,6 +771,7 @@ function animateWrap(target) {
       // Départ rapide : la forme et la pose ont déjà leurs propres lissages, un second ralenti au départ
       // donnait un temps mort visible après le clic
       wrapT = startWrap + (1 - startWrap) * easeCubicOut(progress);
+      if (!won) startIdleSpin();
       const home = easeCubicInOut(progress);
       rotation = startRotation.map((angle, i) => angle + (HOME[i] - angle) * home);
       zoom = startZoom + (1 - startZoom) * home;
