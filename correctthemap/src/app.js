@@ -113,7 +113,7 @@ const FLAT_FILL = .86;                    // hauteur de la carte plane / bande l
 let faderState = "";
 
 function resize() {
-  updateQuoteScroll();
+  fitQuote();
   // Les commandes font toujours 90 % de la largeur du titre
   stage.style.setProperty("--title-w", `${greetingText.getBoundingClientRect().width}px`);
   const ratio = Math.min(devicePixelRatio || 1, 2);
@@ -870,13 +870,34 @@ fetch("assets/postes.json")
   })
   .catch(() => postesButton.remove());
 
+/**
+ * La carte ou le globe reste l'élément central : si le cartouche de texte laisse moins de MIN_BAND
+ * de la hauteur de l'écran à la carte (téléphone, grande police), il est réduit à QUOTE_LINES lignes
+ * et défile. En paysage bas, où il est à côté des commandes, il n'empiète pas sur la carte.
+ */
+const MIN_BAND = .45;
+const QUOTE_LINES = 3;
+function fitQuote() {
+  quote.style.maxHeight = "";
+  if (getComputedStyle(dock).flexDirection === "column") {
+    const height = stage.getBoundingClientRect().height;
+    const free = dock.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+    if (free < height * MIN_BAND) {
+      const style = getComputedStyle(quote), text = getComputedStyle(quote.querySelector("blockquote"));
+      const line = parseFloat(text.lineHeight) || parseFloat(text.fontSize) * 1.35;
+      quote.style.maxHeight = `${Math.ceil(line * QUOTE_LINES + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + parseFloat(style.borderTopWidth) * 2)}px`;
+    }
+  }
+  updateQuoteScroll();
+}
+
 /** Citation : un dégradé en bas signale qu'elle défile quand tout le texte ne tient pas. */
 function updateQuoteScroll() {
   const more = quote.scrollHeight - quote.clientHeight - quote.scrollTop > 2;
   quote.classList.toggle("has-more", more);
 }
 quote.addEventListener("scroll", updateQuoteScroll, { passive: true });
-new ResizeObserver(updateQuoteScroll).observe(quote.querySelector("blockquote"));
+new ResizeObserver(() => resize()).observe(quote.querySelector("blockquote"));
 
 new ResizeObserver(resize).observe(stage);
 document.fonts?.ready.then(() => land && resize());
