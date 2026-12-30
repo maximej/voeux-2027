@@ -846,7 +846,12 @@ fetch("assets/world-lowres.json")
     landAcross = { type: "MultiPolygon", coordinates: polygons.filter(across) };
     resize();
   })
-  .catch(() => document.querySelector(".message").textContent = "carte indisponible");
+  .catch(() => {
+    const error = document.createElement("p");
+    error.className = "map-error";
+    error.textContent = "carte indisponible";
+    controls.prepend(error);
+  });
 
 // Postes du réseau diplomatique et consulaire (généré au build depuis dataSource/)
 fetch("assets/postes.json")

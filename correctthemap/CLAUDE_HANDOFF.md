@@ -332,3 +332,11 @@ coupées sous l'écran.
 - Grandes polices système (Android, réglage « taille du texte ») : les commandes ne débordent plus.
   La grille des commandes a une colonne `minmax(0, 1fr)`, les boutons (deux désormais) peuvent passer
   à la ligne, le titre « Correct the map » aussi. Vérifié en simulant des polices à 130 % et 150 %.
+- Sur téléphone, la carte reste l'élément central : si le cartouche de texte laisse moins de 45 % de
+  la hauteur de l'écran à la carte (`MIN_BAND`), il est réduit à 3 lignes (`QUOTE_LINES`) et défile
+  (`fitQuote`, appelée à chaque redimensionnement).
+- Titre de l'onglet : « Vœux 2027 », comme la page d'accueil du dépôt. Plus aucune mention
+  « Correct the map » dans la page (le titre au-dessus des commandes est retiré) ; seul le dossier
+  `correctthemap/` garde ce nom.
+- Cartouche de texte : citation en italique (Medium italique, violet), « Jean-Noël Barrot » en gras,
+  puis à la ligne le contexte en Marianne Thin (`font-weight: 100`, `assets/fonts/Marianne-Thin.woff2`).
