@@ -1,7 +1,7 @@
-import { geoContains, geoDistance, geoGraticule10, geoOrthographic, geoOrthographicRaw, geoPath, geoProjection, geoRotation } from "d3-geo";
+import { geoGraticule10, geoOrthographic, geoOrthographicRaw, geoPath, geoProjection, geoRotation } from "d3-geo";
 import { easeBackOut, easeCubicInOut, easeCubicOut } from "d3-ease";
 import { feature } from "topojson-client";
-import { globeFrame, interpolateRaw, planarInvert, planarRaw, toCartesian, traceGlobeLines, traceGlobeRings } from "./projection-math.js";
+import { globeFrame, interpolateRaw, planarRaw, toCartesian, traceGlobeLines, traceGlobeRings } from "./projection-math.js";
 import { celestialStars, STAR_LEVELS, starSprites } from "./sky.js";
 
 const canvas = document.querySelector("#map");
@@ -10,17 +10,13 @@ const slider = document.querySelector("#morph");
 const value = document.querySelector("#morphValue");
 const wrapButton = document.querySelector("#wrap");
 const postesButton = document.querySelector("#postes");
-const legend = document.querySelector("#legend");
-const explainButton = document.querySelector("#explain");
-const explainPop = document.querySelector("#explainPop");
 const quote = document.querySelector("#quote");
-const wonBanner = document.querySelector("#won");
 const label = document.querySelector("#posteLabel");
 const header = document.querySelector(".greeting");
 const controls = document.querySelector(".controls");
 const fader = document.querySelector("#fader");
 const greetingText = document.querySelector(".greeting-text");
-const dock = document.querySelector(".dock");     // commandes et question, en bas
+const dock = document.querySelector(".dock");     // commandes et citation, en bas
 const context = canvas.getContext("2d");
 const flatBuffer = document.createElement("canvas");
 const globeBuffer = document.createElement("canvas");
@@ -63,67 +59,8 @@ const skyCanvas = document.querySelector("#sky");
 const skyContext = skyCanvas.getContext("2d");
 let starSprite = [];
 
-// Jeu : une question tirée au hasard, affichée dès le début. On gagne en touchant la carte ou le globe
-// à moins de ZONE_KM d'un des lieux de la réponse ; ailleurs, le toucher ne fait rien de plus.
-// Lieux : [longitude, latitude] en degrés.
-const ZONE_KM = 500;
-const QUESTIONS = [
-  {
-    question: "Quelle région du monde accueillera la Coupe du monde de rugby 2027 ?",
-    places: { Canberra: [149.13, -35.28] },
-    // Toute l'Australie : les terres (île-continent et Tasmanie) qui contiennent ces points
-    lands: { Australie: [134, -25], Tasmanie: [146.6, -42] }
-  },
-  {
-    question: "Dans quelle région du monde se déroulera la CAN 2027 ?",
-    places: { Nairobi: [36.82, -1.29], Mombasa: [39.67, -4.04], Kisumu: [34.76, -0.09], Kampala: [32.58, 0.35],
-      Gulu: [32.3, 2.78], Dodoma: [35.74, -6.16], "Dar es Salaam": [39.28, -6.79], Arusha: [36.68, -3.37],
-      Mwanza: [32.9, -2.52], Mbeya: [33.46, -8.9] }
-  },
-  {
-    question: "Quelles régions du monde seront au cœur des enjeux de coopération autour de l'Arctique en 2027 ?",
-    // Europe du Nord et Amérique du Nord
-    places: { Reykjavik: [-21.94, 64.15], Oslo: [10.75, 59.91], Bergen: [5.32, 60.39], Trondheim: [10.4, 63.43],
-      Tromsø: [18.96, 69.65], Stockholm: [18.07, 59.33], Luleå: [22.15, 65.58], Helsinki: [24.94, 60.17],
-      Rovaniemi: [25.73, 66.5], Copenhague: [12.57, 55.68], Tórshavn: [-6.77, 62.01], Nuuk: [-51.72, 64.18],
-      Ilulissat: [-51.1, 69.22], Qaanaaq: [-69.23, 77.47], Tasiilaq: [-37.64, 65.61], Ittoqqortoormiit: [-21.97, 70.49],
-      Iqaluit: [-68.52, 63.75], "Rankin Inlet": [-92.09, 62.81], "Cambridge Bay": [-105.06, 69.12],
-      Resolute: [-94.83, 74.7], Yellowknife: [-114.37, 62.45], Inuvik: [-133.72, 68.36], Whitehorse: [-135.06, 60.72],
-      Anchorage: [-149.9, 61.22], Fairbanks: [-147.72, 64.84], Utqiaġvik: [-156.79, 71.29], Nome: [-165.41, 64.5],
-      Churchill: [-94.17, 58.77], Kuujjuaq: [-68.4, 58.1], Ottawa: [-75.7, 45.42], Québec: [-71.21, 46.81],
-      Washington: [-77.04, 38.91], Edmonton: [-113.49, 53.55] }
-  },
-  {
-    question: "Quelle région du monde est particulièrement concernée par la montée du niveau de la mer ?",
-    // Tous les océans et mers comptent, ainsi que les îles et archipels du Pacifique
-    sea: true,
-    places: { Suva: [178.44, -18.14], "Port-Vila": [168.32, -17.73], Nouméa: [166.45, -22.27], Honiara: [159.95, -9.43],
-      "Port Moresby": [147.18, -9.44], Funafuti: [179.19, -8.52], Tarawa: [173.0, 1.33], Kiritimati: [-157.4, 1.87],
-      Majuro: [171.38, 7.09], Palikir: [158.16, 6.92], Yaren: [166.92, -0.55], Koror: [134.48, 7.34],
-      Hagåtña: [144.75, 13.47], Apia: [-171.76, -13.83], "Mata-Utu": [-176.17, -13.28], "Nuku'alofa": [-175.2, -21.14],
-      Alofi: [-169.92, -19.06], Avarua: [-159.78, -21.21], Papeete: [-149.57, -17.53], Taiohae: [-140.1, -8.91],
-      Rikitea: [-134.97, -23.12], Adamstown: [-130.1, -25.07], Honolulu: [-157.86, 21.31], Fakaofo: [-171.25, -9.38] }
-  },
-  {
-    question: "Quelle région du monde concentre de nombreux enjeux liés à la lutte contre la désertification ?",
-    // Le Sahel, de l'Atlantique à la mer Rouge
-    places: { Dakar: [-17.45, 14.69], "Saint-Louis": [-16.49, 16.03], Nouakchott: [-15.98, 18.08], Kiffa: [-11.4, 16.62],
-      Kayes: [-11.44, 14.45], Bamako: [-8.0, 12.65], Mopti: [-4.2, 14.49], Tombouctou: [-3.0, 16.77],
-      Ouagadougou: [-1.52, 12.37], Gao: [0.04, 16.27], Niamey: [2.11, 13.51], Tahoua: [5.27, 14.89],
-      Agadez: [7.99, 16.97], Zinder: [8.99, 13.8], Diffa: [12.61, 13.32], "N'Djamena": [15.04, 12.13],
-      "Abéché": [20.83, 13.83], "El Fasher": [25.35, 13.63], "El Obeid": [30.22, 13.18], Khartoum: [32.53, 15.5],
-      Kassala: [36.4, 15.45], Asmara: [38.93, 15.32] }
-  }
-];
-const quiz = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
-const ZONE = ZONE_KM / 6371;              // rayon de la zone, en radians sur la Terre
-const PAUSE_SPIN = 4000;                  // après une prise en main, le globe gagné reprend sa rotation (ms)
-let freedAt = Infinity;                   // la main revient au joueur 3 s après la victoire
-let touchedAt = -Infinity;
-const SPIN = .006;                        // rotation du globe gagné (degrés par ms)
-const IDLE_SPIN = SPIN * .3;              // rotation lente du globe avant la victoire
+const IDLE_SPIN = .0018;                  // rotation lente et permanente du globe (degrés par ms)
 const IDLE_PAUSE = 2000;                  // lâché, le globe reprend sa rotation lente après ce délai (ms)
-let won = false;
 
 // Épingles des postes (ambassades et consulats), dessinées en pixels écran quelle que soit l'échelle
 const PIN = {
@@ -132,8 +69,6 @@ const PIN = {
 };
 const PIN_SWEEP = .55;      // part de l'animation pendant laquelle les départs s'échelonnent d'ouest en est
 const PIN_DURATION = 1400;  // durée de l'apparition (ms)
-const BOUNCE = 900;         // rebond d'échelle des épingles déjà affichées à la victoire (ms), échelonné d'ouest en est
-let bounceStart = -Infinity;
 
 let land;
 let flatT = 0;
@@ -161,7 +96,7 @@ let pixelRatio = 1;
 let viewWidth = 1, viewHeight = 1;        // taille de la scène en pixels CSS, mise à jour au redimensionnement
 let band = null;                         // bande libre entre le titre et les commandes
 
-/** La carte plane se centre entre le titre, en haut, et les commandes suivies de la question, en bas. */
+/** La carte plane se centre entre le titre, en haut, et la citation suivie des commandes, en bas. */
 function measureBand() {
   const rect = stage.getBoundingClientRect();
   band = {
@@ -178,7 +113,7 @@ const FLAT_FILL = .86;                    // hauteur de la carte plane / bande l
 let faderState = "";
 
 function resize() {
-  if (!explainPop.hidden) showExplanation(true);
+  updateQuoteScroll();
   // Les commandes font toujours 90 % de la largeur du titre
   stage.style.setProperty("--title-w", `${greetingText.getBoundingClientRect().width}px`);
   const ratio = Math.min(devicePixelRatio || 1, 2);
@@ -436,7 +371,6 @@ function drawPins(target, projection, frontOnly) {
   const hits = pinHits[frontOnly ? "globe" : "flat"] = [];
   if (pinsT <= 0 || !postes.length) return;
   const m = frontOnly && projection.m;
-  const now = performance.now();
   // Épingles plus petites sur petit écran (téléphone), où la carte l'est aussi
   const size = Math.max(.6, Math.min(1, Math.min(viewWidth, viewHeight) / 700));
   target.save();
@@ -462,8 +396,6 @@ function drawPins(target, projection, frontOnly) {
     let grow = popIn(local) * foreshorten * size;
     const fall = (1 - easeCubicInOut(local)) * 16 * size;
     if (poste === selected) grow *= 1.3;
-    const bounce = (now - bounceStart - poste.delay * BOUNCE * .6) / BOUNCE;
-    if (bounce > 0 && bounce < 1) grow *= 1 + .55 * Math.sin(bounce * Math.PI * 2.5) * (1 - bounce) ** 2;
 
     target.globalAlpha = Math.min(1, local * 2.5);
     const shadow = foreshorten * size;
@@ -490,14 +422,10 @@ const TYPE_LABEL = {
 function selectPoste(poste) {
   selected = poste;
   if (poste) {
-    // Le lien vers le site du poste n'apparaît qu'après la victoire
-    const linkText = label.querySelector(".label-link");
-    linkText.hidden = !won;
-    if (won) label.href = poste.link;
-    else label.removeAttribute("href");
+    label.href = poste.link;
     // Les postes sans site dans reseau_mae.xlsx renvoient à l'annuaire de France Diplomatie
-    linkText.textContent =
-      poste.link.includes("/annuaire-et-contacts") ? "annuaire France Diplomatie ↗" : "site du poste ↗";
+    label.querySelector(".label-link").textContent =
+      poste.link.includes("/annuaire-et-contacts") ? "annuaire France Diplomatie ↗" : "découvrez le site ↗";
     label.querySelector(".label-name").textContent = poste.name;
     label.querySelector(".label-meta").textContent =
       `${TYPE_LABEL[poste.type]}${poste.country && poste.country !== poste.name ? ` · ${poste.country}` : ""}`;
@@ -650,12 +578,6 @@ function draw() {
   context.save();
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, canvas.width, canvas.height);
-  if (won) {
-    context.restore();
-    drawWinGlow();
-    context.save();
-    context.setTransform(1, 0, 0, 1, 0, 0);
-  }
   context.globalAlpha = 1;
   if (flatVisible) {
     context.drawImage(flatBuffer, 0, 0);
@@ -681,7 +603,7 @@ function draw() {
 
 /**
  * Une seule boucle d'animation : chaque animation en cours (transition, épingles, inertie, rotation
- * gagnée) avance d'un pas, puis l'image est dessinée une seule fois. Les événements du pointeur et
+ * lente) avance d'un pas, puis l'image est dessinée une seule fois. Les événements du pointeur et
  * de la molette, qui arrivent parfois plusieurs fois par image, ne demandent qu'un dessin.
  */
 const animations = new Set();
@@ -735,7 +657,7 @@ function startInertia() {
 }
 
 /**
- * Rotation lente du globe tant que le jeu n'est pas gagné : elle attend la fin de l'enroulement,
+ * Rotation lente et permanente du globe : elle attend la fin de l'enroulement,
  * s'arrête quand le joueur tient ou lance le globe, puis repart doucement.
  */
 let idleSpin;
@@ -744,7 +666,7 @@ function startIdleSpin() {
   let previous = performance.now();
   let heldAt = previous - IDLE_PAUSE;
   idleSpin = animate(now => {
-    if (!globe || won) return idleSpin = undefined, false;
+    if (!globe) return idleSpin = undefined, false;
     if (dragging || inertiaStep) heldAt = now;
     else if (animations.has(transitionStep)) heldAt = now - IDLE_PAUSE;
     const resume = heldAt + IDLE_PAUSE;
@@ -771,7 +693,7 @@ function animateWrap(target) {
       // Départ rapide : la forme et la pose ont déjà leurs propres lissages, un second ralenti au départ
       // donnait un temps mort visible après le clic
       wrapT = startWrap + (1 - startWrap) * easeCubicOut(progress);
-      if (!won) startIdleSpin();
+      startIdleSpin();
       const home = easeCubicInOut(progress);
       rotation = startRotation.map((angle, i) => angle + (HOME[i] - angle) * home);
       zoom = startZoom + (1 - startZoom) * home;
@@ -823,101 +745,6 @@ postesButton.addEventListener("click", () => {
   animatePins(showPostes ? 1 : 0);
 });
 
-explainButton.addEventListener("click", () => showExplanation(explainPop.hidden));
-explainPop.querySelector(".popin-close").addEventListener("click", () => showExplanation(false));
-document.addEventListener("keydown", event => { if (event.key === "Escape") showExplanation(false); });
-document.addEventListener("pointerdown", event => {
-  if (!explainPop.hidden && !explainPop.contains(event.target) && !explainButton.contains(event.target)) showExplanation(false);
-});
-
-function showExplanation(open) {
-  explainPop.hidden = !open;
-  // Sur petit écran, le texte défile plutôt que de passer sous le titre et la question
-  if (open) explainPop.style.maxHeight = `${controls.getBoundingClientRect().top - header.parentElement.getBoundingClientRect().bottom - 24}px`;
-  explainButton.setAttribute("aria-expanded", String(open));
-  explainButton.setAttribute("aria-pressed", String(open));
-}
-
-/** Lieu [longitude, latitude] sous le pointeur, sur la carte plane ou le globe ; null ailleurs ou en transition. */
-function pointerToGeo(clientX, clientY) {
-  const rect = canvas.getBoundingClientRect();
-  const px = clientX - rect.left, py = clientY - rect.top;
-  const { scale, translate: [x, y] } = projectionLayout();
-  if (wrapT === 0) {
-    const point = planarInvert(flatT)((px - x) / scale, (y - py) / scale);
-    return point && point.map(angle => angle * 180 / Math.PI);
-  }
-  if (wrapT === 1 && Math.hypot(px - x, py - y) <= scale) return globeProjection().invert([px, py]);
-  return null;
-}
-
-/** Terres entières d'une réponse (Australie…) : les polygones de la carte qui contiennent ses points repères. */
-let answerLands;
-function landsOf(question) {
-  if (!question.lands || !land) return [];
-  const polygons = land.features.flatMap(({ geometry }) => geometry.type === "Polygon" ? [geometry.coordinates]
-    : geometry.type === "MultiPolygon" ? geometry.coordinates : [])
-    .map(coordinates => ({ type: "Polygon", coordinates }));
-  return polygons.filter(polygon => Object.values(question.lands).some(seed => geoContains(polygon, seed)));
-}
-
-function inZone(place) {
-  if (quiz.sea && land && !geoContains(land, place)) return true;
-  if (!answerLands && land) answerLands = landsOf(quiz);
-  if (answerLands?.some(polygon => geoContains(polygon, place))) return true;
-  return Object.values(quiz.places).some(center => geoDistance(place, center) <= ZONE);
-}
-
-/**
- * Bonne réponse : les commandes et la question s'effacent, la carte s'enroule en globe qui tourne
- * lentement dans une lueur, « Gagné ! » s'affiche 2 s. Après 3 s, le joueur reprend la main sur le
- * globe (le faire tourner, zoomer, ouvrir les postes et leur site) ; la rotation reprend s'il le lâche.
- */
-function win() {
-  won = true;
-  selectPoste(null);
-  showExplanation(false);
-  stopInertia();
-  dragging = false;
-  stage.classList.add("is-won");
-  controls.inert = true;
-  label.inert = true;
-  wonBanner.hidden = false;
-  quote.hidden = false;
-  setTimeout(() => wonBanner.classList.add("leaving"), 2000);
-  setTimeout(() => { wonBanner.hidden = true; }, 2500);
-  // Le globe revient d'abord sur la France, puis se met doucement à tourner
-  globe = true;
-  stage.classList.add("globe");
-  animateWrap(1);
-  let previous = performance.now();
-  const start = previous + (reducedMotion.matches ? 0 : 1650);
-  freedAt = previous + 3000;
-  // Une fois le globe arrivé, les épingles apparaissent, ou rebondissent si elles étaient déjà là
-  setTimeout(() => {
-    if (!postes.length) return;
-    if (showPostes && pinsT >= 1) bounceStart = performance.now();
-    else {
-      showPostes = true;
-      animatePins(1);
-    }
-  }, reducedMotion.matches ? 0 : 1650);
-  setTimeout(() => {
-    stage.classList.add("won-free");
-    label.inert = false;
-  }, 3000);
-  const spin = now => {
-    // Arrêtée tant que le joueur tient ou lance le globe, la rotation repart doucement ensuite
-    if (dragging || inertiaStep) touchedAt = now;
-    const resume = Math.max(start, touchedAt + PAUSE_SPIN);
-    if (!reducedMotion.matches && now > resume)
-      rotation[0] += SPIN * smoothstep(resume, resume + 1200, now) * Math.min(32, now - previous);
-    previous = now;
-    return true;
-  };
-  animate(spin);
-}
-
 /** Lueur bleutée autour du globe (un dégradé, bien moins coûteux qu'un flou). */
 function drawGlobeHalo(alpha) {
   const { scale, translate: [x, y] } = projectionLayout();
@@ -933,26 +760,9 @@ function drawGlobeHalo(alpha) {
   context.restore();
 }
 
-/** Lueur pulsante autour du globe gagné. */
-function drawWinGlow() {
-  const appear = smoothstep(.6, 1, wrapT);
-  if (appear <= 0) return;
-  const { scale, translate: [x, y] } = projectionLayout();
-  const pulse = reducedMotion.matches ? .5 : .5 + .5 * Math.sin(performance.now() / 900);
-  const glow = context.createRadialGradient(x, y, scale * .96, x, y, scale * (1.22 + .06 * pulse));
-  glow.addColorStop(0, `rgba(244,254,238,${(.55 + .25 * pulse) * appear})`);
-  glow.addColorStop(.35, `rgba(213,143,198,${(.32 + .18 * pulse) * appear})`);
-  glow.addColorStop(1, "rgba(108,96,169,0)");
-  context.fillStyle = glow;
-  context.beginPath();
-  context.arc(x, y, scale * 1.3, 0, 2 * Math.PI);
-  context.fill();
-}
-
 canvas.addEventListener("pointerdown", event => {
   // Un clic (sans glisser) affiche le nom du poste touché, ou referme l'étiquette ouverte
   tapStart = { x: event.clientX, y: event.clientY, time: performance.now() };
-  if (won && performance.now() < freedAt) return;
   if (!globe) {
     // Sur la carte plane, glisser horizontalement fait coulisser le curseur géant
     faderDrag = { x: event.clientX, t: flatT };
@@ -998,14 +808,11 @@ canvas.addEventListener("pointerup", event => {
   releaseGlobe();
   const tap = tapStart;
   tapStart = undefined;
-  if (!tap || (won && performance.now() < freedAt)) return;
+  if (!tap) return;
   if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 6 || performance.now() - tap.time > 600) return;
   angularVelocity = [0, 0];
   stopInertia();
   const poste = showPostes && pinsT >= 1 ? pinAt(event.clientX, event.clientY, event.pointerType) : null;
-  // Toucher une épingle vaut son lieu ; sinon, le lieu de la carte sous le doigt
-  const place = poste ? poste.coordinates : pointerToGeo(event.clientX, event.clientY);
-  if (!won && place && inZone(place)) return win();
   // Recliquer l'épingle déjà ouverte referme son étiquette
   if (showPostes && pinsT >= 1) selectPoste(poste === selected ? null : poste);
 });
@@ -1063,47 +870,13 @@ fetch("assets/postes.json")
   })
   .catch(() => postesButton.remove());
 
-legend.textContent = quiz.question;
-/**
- * Vœux enregistrés, lus seulement sur demande : un appui lance la lecture, le second l'arrête et revient
- * au début. Le fichier n'est téléchargé qu'au premier appui ; s'il ne peut pas être lu, les boutons disparaissent.
- */
-const listenButtons = [document.querySelector("#listen")];
-const voiceover = new Audio();
-voiceover.preload = "none";
-
-function setListening(on) {
-  for (const button of listenButtons) {
-    button.setAttribute("aria-pressed", String(on));
-    const text = on ? "Arrêter la lecture" : "Écouter les vœux";
-    button.setAttribute("aria-label", text);
-    button.title = text;
-  }
+/** Citation : un dégradé en bas signale qu'elle défile quand tout le texte ne tient pas. */
+function updateQuoteScroll() {
+  const more = quote.scrollHeight - quote.clientHeight - quote.scrollTop > 2;
+  quote.classList.toggle("has-more", more);
 }
-
-function stopVoiceover() {
-  voiceover.pause();
-  if (voiceover.src) voiceover.currentTime = 0;
-  setListening(false);
-}
-
-function toggleVoiceover() {
-  if (!voiceover.paused) return stopVoiceover();
-  if (!voiceover.src) voiceover.src = "assets/voeux-2027.mp3";
-  setListening(true);
-  voiceover.play().catch(stopVoiceover);
-}
-
-voiceover.addEventListener("ended", stopVoiceover);
-voiceover.addEventListener("error", () => {
-  stopVoiceover();
-  for (const button of listenButtons) button.hidden = true;
-});
-for (const button of listenButtons) {
-  button.hidden = false;
-  button.addEventListener("click", toggleVoiceover);
-}
-addEventListener("pagehide", stopVoiceover);
+quote.addEventListener("scroll", updateQuoteScroll, { passive: true });
+new ResizeObserver(updateQuoteScroll).observe(quote.querySelector("blockquote"));
 
 new ResizeObserver(resize).observe(stage);
 document.fonts?.ready.then(() => land && resize());

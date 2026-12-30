@@ -1,6 +1,10 @@
 # Correct the map — dossier de reprise
 
-Dernière mise à jour de ce document : 4 novembre 2026.
+Dernière mise à jour de ce document : 30 décembre 2026.
+
+> **Attention :** depuis la simplification de fin décembre 2026 (dernière section), il n'y a plus ni
+> jeu (questions, zones, victoire), ni bouton « explication », ni lecture audio des vœux. Les sections
+> plus anciennes qui en parlent décrivent l'état précédent.
 
 ## Objet du projet
 
@@ -311,3 +315,20 @@ coupées sous l'écran.
 - Globe : rotation lente permanente (`IDLE_SPIN` = `SPIN` × 0,3) jusqu'à la victoire ; elle attend la
   fin de l'enroulement, s'arrête quand on tient ou lance le globe et repart 2 s après (`IDLE_PAUSE`).
   Désactivée si le système demande moins d'animations.
+
+## Simplification (30 décembre 2026)
+
+- Retirés : les questions et tout le jeu (`QUESTIONS`, zones gagnantes, `win`, « Gagné ! », lueur et
+  rotation de victoire, rebond des épingles), le bouton « explication » et sa fenêtre, le bouton
+  d'écoute et le fichier `assets/voeux-2027.mp3` (le WAV de studio reste dans `assets/`, jamais publié).
+- La citation de Jean-Noël Barrot (`#quote`) est affichée dès le départ, dans le cartouche au-dessus
+  des commandes (à la place de la question). Hauteur limitée (`min(30vh, 220px)`) : au-delà, elle
+  défile, avec un dégradé en bas (`.has-more`, mis à jour par `updateQuoteScroll`) qui signale la suite.
+  En paysage bas, citation et commandes sont côte à côte ; la citation prend la hauteur des commandes
+  (`contain: size`) et défile.
+- Étiquettes des postes : le lien est toujours actif, libellé « découvrez le site ↗ » (ou « annuaire
+  France Diplomatie ↗ » pour les postes sans site propre).
+- Rotation lente permanente du globe : `IDLE_SPIN` = 0,0018 °/ms, reprise 2 s après qu'on l'a lâché.
+- Grandes polices système (Android, réglage « taille du texte ») : les commandes ne débordent plus.
+  La grille des commandes a une colonne `minmax(0, 1fr)`, les boutons (deux désormais) peuvent passer
+  à la ligne, le titre « Correct the map » aussi. Vérifié en simulant des polices à 130 % et 150 %.
