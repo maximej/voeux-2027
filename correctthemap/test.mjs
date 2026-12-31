@@ -62,10 +62,10 @@ test("les postes publiés sont des ambassades ouvertes et des consulats, sans do
   const names = postes.map(p => p.name);
   for (const name of ["Kaboul", "Damas", "Sanaa", "Niamey", "Strasbourg"]) assert.ok(!names.includes(name), name);
   assert.ok(names.includes("Washington") || names.includes("Pékin"));
-  // Sites internet tirés de reseau_mae.xlsx ; le lien générique de l'annuaire seulement en dernier recours
+  // Sites internet de dataSource/postes.json ; le lien générique de l'annuaire seulement en dernier recours
   const { GENERIC_LINK } = await import("./scripts/reseau.mjs");
   assert.ok(postes.filter(p => p.link === GENERIC_LINK).length < 10);
-  assert.match(postes.find(p => p.name === "Dublin").link, /ambafrance/);
+  assert.match(postes.find(p => p.name === "Dublin").link, /^https:\/\/ie\.diplomatie\.gouv\.fr\//);
 });
 
 test("la carte plane se retrouve du point touché au lieu", () => {

@@ -1,4 +1,5 @@
-// Convertit dataSource/POSTES_MEAE_2026-10.csv en un JSON public minimal : nom de la ville,
+// Postes publiés : dataSource/postes.json s'il existe (voir readPostes). Sinon, convertit
+// dataSource/POSTES_MEAE_2026-10.csv en un JSON public minimal : nom de la ville,
 // pays, coordonnées, type de poste et site internet du poste (tiré de reseau_mae.xlsx).
 // Les autres colonnes des fichiers source ne sont pas publiées.
 import { readFile } from "node:fs/promises";
@@ -47,7 +48,15 @@ export function parsePostes(text) {
   return postes;
 }
 
+/**
+ * Liste publiée : dataSource/postes.json (nom, pays, type, coordonnées, site du poste), fournie avec les
+ * bonnes adresses de site. Seuls ces cinq champs sont gardés. Sans ce fichier, l'ancienne méthode :
+ * le CSV des postes, et le site retrouvé dans reseau_mae.xlsx.
+ */
+export const POSTES_LIST = "dataSource/postes.json";
 export async function readPostes(root) {
+  const list = await readFile(new URL(POSTES_LIST, root), "utf8").then(JSON.parse, () => null);
+  if (list) return list.map(({ name, country, type, coordinates, link }) => ({ name, country, type, coordinates, link }));
   const [postes, reseau] = await Promise.all([
     readFile(new URL(POSTES_SOURCE, root), "utf8").then(parsePostes),
     readReseau(root)

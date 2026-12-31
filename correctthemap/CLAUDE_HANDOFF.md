@@ -340,3 +340,7 @@ coupées sous l'écran.
   `correctthemap/` garde ce nom.
 - Cartouche de texte : citation en italique (Medium italique, violet), « Jean-Noël Barrot » en gras,
   puis à la ligne le contexte en Marianne Thin (`font-weight: 100`, `assets/fonts/Marianne-Thin.woff2`).
+- Sites des postes (31 décembre 2026) : la liste publiée vient désormais de `dataSource/postes.json`
+  (235 postes, adresses en `*.diplomatie.gouv.fr`, toutes vérifiées en ligne), copiée telle quelle
+  (5 champs) par `readPostes`. L'ancienne méthode (CSV + site retrouvé dans `reseau_mae.xlsx`, qui
+  donnait les anciennes adresses `ambafrance.org` / `consulfrance.org`) ne sert que si ce fichier manque.
