@@ -30,7 +30,7 @@ html {
 
 body {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr auto auto;
   height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
@@ -52,6 +52,11 @@ body {
 
 header.bar {
   padding-bottom: 0;
+}
+
+/* Without the motion button (most of the time), the footer takes no room: the globe gets it */
+footer.bar:not(:has(> :not([hidden]))) {
+  display: none;
 }
 
 footer.bar {
@@ -128,6 +133,48 @@ footer.bar {
 .building:hover,
 .building:focus-visible {
   filter: drop-shadow(0 0 6px rgb(249 249 154 / 0.95)); /* lit like a lantern */
+}
+
+/* --- Text about the label, under the globe ------------------------------------------------ */
+
+.about {
+  justify-self: center;
+  width: min(36em, calc(100% - 2 * var(--pad)));
+  max-height: min(20dvh, 15em); /* the globe stays the centre of the page: the text scrolls */
+  overflow-y: auto;
+  margin: 0 0 var(--pad);
+  padding: 8px 14px;
+  border: 2px solid var(--teal);
+  border-radius: 14px;
+  /* a shade at the bottom while there is more text to scroll (it goes away at the end) */
+  background:
+    linear-gradient(rgb(244 254 238 / 0), #f2fbec 70%) center bottom / 100% 28px no-repeat local,
+    radial-gradient(farthest-side at 50% 100%, rgb(var(--teal-rgb) / 0.35), transparent) center bottom / 100% 14px no-repeat scroll,
+    rgb(244 254 238 / 0.85);
+  box-shadow: 0 0 10px rgb(var(--teal-rgb) / 0.3);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+  scrollbar-width: thin;
+  scrollbar-color: var(--teal) transparent;
+}
+
+.about p {
+  margin: 0;
+}
+
+.about p + p {
+  margin-top: 6px;
+}
+
+.about a {
+  color: var(--violet);
+  font-weight: 700;
+}
+
+.about a:hover,
+.about a:focus-visible {
+  color: var(--teal-deep);
 }
 
 /* --- Buttons and picker --------------------------------------------------------------- */

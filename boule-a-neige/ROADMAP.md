@@ -3,7 +3,7 @@
 Quatrième jeu des vœux 2027, à côté de « Relie les points », PAXEL et « PAIX en blocs ».
 
 **Changement de novembre 2026 : un seul bâtiment à la fois**, au centre, deux fois plus grand
-(`CONFIG.slot`), choisi en le touchant parmi les 16 sites du label « Patrimoine et Diplomatie »
+(`CONFIG.slot`), choisi en le touchant parmi les 15 sites du label « Patrimoine et Diplomatie »
 (voir 3). Les 5 emplacements, le bouton « Au hasard », le partage et l'adresse `?b=…` sont retirés.
 Les sections ci-dessous qui en parlent décrivent l'ancienne version.
 
@@ -34,7 +34,7 @@ lien, la personne qui l'ouvre voit la même boule.
 
 Tous les visuels sont en **SVG**. Les bâtiments et la boule sont en **flat design** (aplats de
 couleur, pas de néon) ; la page autour garde la charte des autres jeux. Le socle porte
-« Bonne Année 2027 ».
+« Bonne année 2027 ».
 
 ---
 
@@ -46,7 +46,7 @@ Les mêmes que pour les trois autres jeux :
 - **charte commune** : néon blanc à halo orange, fond presque noir, police du système ;
 - **mobile d'abord** : le geste principal est de secouer le téléphone ;
 - **aucun suivi** : pas de compte, pas de cookie, les données des capteurs restent dans le navigateur ;
-- message de vœux sur le socle : « Bonne Année 2027 » (fixe : l'adresse ne permet pas de le changer) ;
+- message de vœux sur le socle : « Bonne année 2027 » (fixe : l'adresse ne permet pas de le changer) ;
 - code modulaire avec une **configuration centrale** ;
 - chaque étape produit une version qui fonctionne et que l'on teste avant de passer à la suivante.
 
@@ -56,10 +56,10 @@ Les mêmes que pour les trois autres jeux :
 
 ### Liste validée
 
-Les 16 sites du label [« Patrimoine et Diplomatie »](https://www.diplomatie.gouv.fr/fr/le-ministere/lieux-emblematiques/patrimoine-et-diplomatie-un-label-pour-les-sites-de-l-histoire-de-la-diplomatie-francaise) (France Diplomatie,
+Les 15 sites du label [« Patrimoine et Diplomatie »](https://www.diplomatie.gouv.fr/fr/le-ministere/lieux-emblematiques/patrimoine-et-diplomatie-un-label-pour-les-sites-de-l-histoire-de-la-diplomatie-francaise) (France Diplomatie,
 page mise à jour le 9 novembre 2026), dans l'ordre de la page ; chaque site renvoie à sa notice
 (champ `source` de `assets/buildings.json`). La page annonce 15 sites pour la première promotion
-mais en liste 16 : tous sont repris. La tour Eiffel, qui n'est pas labellisée, est retirée.
+mais en liste 16 : le Palais du Pharo (Marseille), cité en dernier avec une brochure d'un autre format, est retiré (31 décembre 2026). La tour Eiffel, qui n'est pas labellisée, est retirée.
 
 | # | Lieu | Ville | Dessin | Notice |
 |---|---|---|---|---|
@@ -78,7 +78,6 @@ mais en liste 16 : tous sont repris. La tour Eiffel, qui n'est pas labellisée, 
 | 12 | Palais des Festivals | Cannes | même style et même palette | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/15_notice_cannes_festivals_complete_v2.pdf) |
 | 13 | Château de Rambouillet | Rambouillet | même style et même palette | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/16_notice_rambouillet_chateau_complete.pdf) |
 | 14 | Château de Pau | Pau | même style et même palette | [PDF](https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/17_notice_pau_chateau_complete_v3.pdf) |
-| 15 | Palais du Pharo | Marseille | nouveau, même style | [PDF](https://www.diplomatie.gouv.fr/files/files/priorites-et-actions/assurer-la-presence-de-la-culture-francaise/palais_du_pharo.pdf) |
 
 Les illustrations sources (PNG) restent sur le poste, exclues du dépôt.
 
@@ -111,7 +110,7 @@ Pour que les 10 bâtiments puissent occuper n'importe lequel des 5 emplacements 
     |    2     3      |        arrière : 1, 4 et 5 (plus grands, plus hauts dans la scène)
      \  ___________  /         avant : 2 et 3 (plus petits, plus bas, dessinés devant)
       '.___________.'        sol enneigé
-     [_______________]       socle plat : « Bonne Année 2027 »
+     [_______________]       socle plat : « Bonne année 2027 »
 ```
 
 - Les emplacements sont définis dans la configuration : position, échelle, ordre d'affichage
@@ -170,7 +169,7 @@ V5  Les 10 bâtiments    V6  Partage    V7  Finitions    V8  Tests    V9  Mise e
 
 ### V0 — Scène fixe
 
-Sphère, socle avec « Bonne Année 2027 », sol et 5 emplacements avec des **bâtiments provisoires**
+Sphère, socle avec « Bonne année 2027 », sol et 5 emplacements avec des **bâtiments provisoires**
 (formes simples en SVG au bon gabarit). Mise en page sur téléphone (portrait) et ordinateur.
 
 *Validé quand* : la boule s'affiche proprement sur un téléphone et un ordinateur.
@@ -256,5 +255,5 @@ boule-a-neige/
 1. Liste des villes et des bâtiments : validée (section 3), São Paulo remplacé par Rio de Janeiro.
 2. Pas de répétition : un bâtiment au plus une fois (30 240 combinaisons).
 3. Les 10 SVG sont dessinés pour le projet, en **flat design** (pas de néon).
-4. Socle : « Bonne Année 2027 ».
+4. Socle : « Bonne année 2027 ».
 5. Nom : « Boule à neige », dossier `boule-a-neige/`.

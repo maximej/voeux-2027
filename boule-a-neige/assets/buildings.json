@@ -13,6 +13,5 @@
   {"id": "couvent-franciscain", "city": "Perpignan", "name": "Couvent des Franciscains", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/14_notice_perpignan-franciscains_complete.pdf"},
   {"id": "palais-festivals", "city": "Cannes", "name": "Palais des Festivals", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/15_notice_cannes_festivals_complete_v2.pdf"},
   {"id": "chateau-rambouillet", "city": "Rambouillet", "name": "Château de Rambouillet", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/16_notice_rambouillet_chateau_complete.pdf"},
-  {"id": "chateau-pau", "city": "Pau", "name": "Château de Pau", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/17_notice_pau_chateau_complete_v3.pdf"},
-  {"id": "palais-pharo", "city": "Marseille", "name": "Palais du Pharo", "source": "https://www.diplomatie.gouv.fr/files/files/priorites-et-actions/assurer-la-presence-de-la-culture-francaise/palais_du_pharo.pdf"}
+  {"id": "chateau-pau", "city": "Pau", "name": "Château de Pau", "source": "https://www.diplomatie.gouv.fr/files/files/le-ministere/lieux-emblematiques/17_notice_pau_chateau_complete_v3.pdf"}
 ]

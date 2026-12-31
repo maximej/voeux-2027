@@ -3,7 +3,7 @@
 Quatrième jeu des vœux 2027 : une boule à neige avec un bâtiment, à retourner pour faire neiger.
 Voir [ROADMAP.md](ROADMAP.md).
 
-Les bâtiments : les 16 sites du label [« Patrimoine et Diplomatie »](https://www.diplomatie.gouv.fr/fr/le-ministere/lieux-emblematiques/patrimoine-et-diplomatie-un-label-pour-les-sites-de-l-histoire-de-la-diplomatie-francaise),
+Les bâtiments : les 15 sites du label [« Patrimoine et Diplomatie »](https://www.diplomatie.gouv.fr/fr/le-ministere/lieux-emblematiques/patrimoine-et-diplomatie-un-label-pour-les-sites-de-l-histoire-de-la-diplomatie-francaise),
 dessinés en flat design dans une même palette ; chacun a dans [`assets/buildings.json`](assets/buildings.json)
 le lien vers sa notice (`source`).
 
@@ -38,7 +38,7 @@ que sur la version en ligne.
 ```text
 index.html
 assets/
-  buildings.json        les 16 sites (identifiant, ville, nom, notice, et `scale` pour grossir un dessin)
+  buildings.json        les 15 sites (identifiant, ville, nom, notice, et `scale` pour grossir un dessin)
   buildings/<id>.svg    leurs dessins, flat design, cadre 200 × 300, pied centré en bas
   apercu.jpg            image d'aperçu pour les messageries
 src/

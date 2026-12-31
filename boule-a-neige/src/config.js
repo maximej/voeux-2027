@@ -31,7 +31,7 @@ export const CONFIG = {
     plaqueText: '#f4feee',
   },
 
-  message: 'Bonne Année 2027', // on the base, fixed
+  message: 'Bonne année 2027', // on the base, fixed
 
   // Snow (scene units per second)
   snow: {
