@@ -140,7 +140,7 @@ footer.bar {
 .about {
   justify-self: center;
   width: min(36em, calc(100% - 2 * var(--pad)));
-  max-height: min(20dvh, 15em); /* the globe stays the centre of the page: the text scrolls */
+  max-height: min(10dvh, 7.5em); /* the globe stays the centre of the page: the text scrolls */
   overflow-y: auto;
   margin: 0 0 var(--pad);
   padding: 8px 14px;
